@@ -6,8 +6,7 @@
 
 Focused validation proves plan SSOT, command inventory, manifest/lock/resolution,
 CAS/security, automatic sync, metadata, external compiler discovery, workflows,
-vendor/pack/publish, owner adapters, and the Pafio-only tracked-file inventory.
+vendor/pack/publish, and the Pafio tracked-file inventory.
 
-After all implementation nodes and independent audits pass, run each affected
-repository's maintained full suite once, then one fixed-revision cross-product
-new/build/frozen/metadata/registry/worker/Vityo matrix.
+After focused checks pass, run Pafio’s full regression, including project
+creation, builds, frozen rebuilds, and metadata.

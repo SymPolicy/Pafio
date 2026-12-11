@@ -1,6 +1,6 @@
-# ADR-0007: Delivery Gates and Ecosystem Workflows
+# ADR-0007: Pafio Delivery Gates
 
-**Purpose:** Require executable, fixed-revision evidence for Pafio's cross-repository product claims.
+**Purpose:** Require executable evidence for Pafio’s local workflows and public interfaces.
 
 **Last updated:** 2026-07-30
 
@@ -10,17 +10,12 @@ Accepted.
 
 ## Decision
 
-Focused gates validate each changed Pafio domain. Cross-repository acceptance
-pins exact Styio, Pafio, Platform, Vityo, site, audit, and aggregate-workspace
-revisions and exercises owner contracts rather than implementation internals.
-
-The matrix covers external Styio discovery, compile-plan handoff, metadata v1,
-workflow JSON, Platform publish/consume and worker execution, and Vityo local
-and hosted adapters. Only after all implementation and independent audit
-closures pass does each affected repository run one full regression.
+Focused checks validate each changed Pafio domain. Pafio’s regression tests
+external compiler discovery, compile plans, metadata v1, workflow JSON, and
+registry client behavior through public interfaces. Run the complete Pafio
+regression after focused checks pass.
 
 ## Consequences
 
-Documentation cannot claim compatibility based on prose or mutable branch
-heads. Failed ownership handoffs block coordinated release without creating a
-compatibility alias or duplicated fallback path.
+Documentation must not claim untested compatibility. A failed required Pafio
+check blocks its delivery.

@@ -12,8 +12,8 @@
 - versioned handoff to an external system Styio compiler
 - documentation maintenance rules
 
-Registry client behavior lives under `docs/registry/`. Registry services and
-hosted execution are Styio Platform concerns and are not redefined here.
+Registry client behavior lives under `docs/registry/`. Server behavior is out
+of scope.
 
 ## Precedence
 

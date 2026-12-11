@@ -23,8 +23,7 @@
 ## External Owners
 
 - Styio owns compilation, diagnostics, receipts, and runtime events.
-- Styio Platform owns registry/control-plane services, hosted workspaces, cloud jobs, and workers.
-- Vityo owns UI adapters over Pafio, Styio, and Platform contracts.
+- Registry operators own their services. Pafio provides only the registry client.
 
 ## Open-Source Components
 
@@ -35,6 +34,7 @@
 - Python standard library tooling
 - Bash shell tooling
 - GitHub Actions
+- `debian:trixie` Docker Official Image (CI job container, digest-pinned)
 
 ## Dependency Manifests
 

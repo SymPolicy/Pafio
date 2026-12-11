@@ -16,7 +16,7 @@ Core / Workflow -> Styio / Contracts
 Core / Workflow -> Registry / Publish
 Docs / Delivery -> all Pafio owners
 Styio / Contracts -> Styio
-Registry / Publish -> Styio Platform
+Registry / Publish -> registry client contract
 ```
 
 ## Ownership Table
@@ -31,14 +31,12 @@ Registry / Publish -> Styio Platform
 ## Review Matrix
 
 Public commands and metadata require Core and Docs review. Compile-plan changes
-require Core and Styio review. Registry route or request changes require
-Registry and Platform review. Cross-owner changes require fixed revisions.
+require Core and Styio review. Registry request changes require Registry review.
 
 ## Escalation Rules
 
-Implementation conflicts escalate to the CLI contract or accepted ADR. Service
-behavior escalates to Platform. Compiler behavior escalates to Styio. No owner
-conflict is resolved by copying the foreign implementation into Pafio.
+Implementation conflicts escalate to the CLI contract or accepted ADR. Compiler
+behavior escalates to Styio. Do not copy external implementations into Pafio.
 
 These review routes do not require a new user confirmation for ordinary work
 already authorized by the current request. First inspect the owning contracts
@@ -57,9 +55,8 @@ the objective, a published contract, or the risk boundary.
 
 ## Release / Cutover Gates
 
-Pafio, Styio, Platform, Vityo, site, audit, and aggregate revisions are pinned
-before the coordinated nightly cutover. Any failed owner contract blocks the
-cutover without introducing compatibility code.
+Validate the Pafio candidate with the repository’s delivery and documentation
+checks. Record only Pafio’s results in this repository.
 
 ## Handoff / Recovery
 

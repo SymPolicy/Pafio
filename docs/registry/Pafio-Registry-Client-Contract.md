@@ -9,7 +9,7 @@
 For an exact registry package version, Pafio:
 
 1. resolves the configured `file://`, `http://`, or `https://` read root;
-2. validates the Platform-published registry descriptor and trust metadata;
+2. validates the registry operator’s descriptor and trust metadata;
 3. refuses replayed timestamp/snapshot metadata below the persisted
    authenticated version floors, then raises those floors on acceptance;
 4. selects the exact immutable package record;
@@ -26,10 +26,11 @@ authentication comes from the credential provider boundary.
 
 `pafio pack` produces a deterministic `.pafio.src.tar` candidate.
 `pafio publish` validates the candidate and sends the bounded client request to
-the Platform route `/api/pafio-registry-control/v1/publish`. Remote publish
-requires `https://`; plaintext `http://` is accepted only behind the explicit
-local-development `--allow-plaintext-http` opt-in, with pinned scheme and
-bounded connect/total timeouts on the transfer.
+the configured registry endpoint. Supply the full publish URL with `--registry`;
+Pafio does not append a path. The URL must not contain credentials, a query, or
+a fragment. Remote publish requires `https://`; plaintext `http://` requires
+`--allow-plaintext-http` and a loopback endpoint. The request pins the scheme,
+does not follow redirects, and bounds connection establishment.
 
 Pafio does not implement registry storage, signing, write authorization,
 promotion, mirror replication, or server deployment.
@@ -37,5 +38,10 @@ promotion, mirror replication, or server deployment.
 ## Local State
 
 Registry cache and imported trust state live under `PAFIO_HOME/registry/`.
-This private local state is not a Vityo integration surface and must not appear
+This private local state is not an integration surface and must not appear
 in metadata v1.
+
+On Windows, `PAFIO_HOME` and all derived cache, blob, and checkout paths are
+constrained to the Win32 `MAX_PATH` limit (260 characters); pafio is not
+long-path aware. See the build and development environment document for the
+supported-environment constraint.

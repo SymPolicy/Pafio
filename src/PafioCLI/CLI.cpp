@@ -6,6 +6,7 @@
 #include "PafioCLI/MachineInfoContract.hpp"
 #include "PafioCLI/Support.hpp"
 #include "PafioCore/Errors.hpp"
+#include "PafioCore/RuntimeConfig.hpp"
 #include "PafioCore/Version.hpp"
 
 #include <iostream>
@@ -161,6 +162,7 @@ int RunCli(const std::vector<std::string> &argv)
     return EmitError({"UsageError", kExitUsage, "unknown command: " + command, command}, global_json);
   }
 
+  const RuntimeConfigOperation operation;
   switch (*parsed_command)
   {
     case TopLevelCommand::MachineInfo:

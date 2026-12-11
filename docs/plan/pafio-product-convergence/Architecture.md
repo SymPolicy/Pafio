@@ -6,12 +6,11 @@
 
 Pafio owns manifest, lock, resolution, sync, metadata, local project workflows,
 vendor, pack, and publish client behavior. Styio owns compilation contracts.
-Platform owns registry and hosted execution. Vityo composes their machine APIs.
+Pafio does not implement a registry server.
 
 The local workflow is sync → discover/validate Styio → emit compile plan with
 `generated_by.tool = "pafio"` → invoke Styio → emit a stable workflow envelope.
 
 Metadata is a canonical project snapshot. The dependency kernel retains sorted
 O(V + E) resolution and verified content-addressed storage. Compiler selection is
-stateless. Capability cropping happens before one mechanical and semantic identity
-cutover. Release evidence records exact repository revisions and contract digests.
+stateless. Compiler and registry integrations use their published client interfaces.

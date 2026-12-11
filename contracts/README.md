@@ -17,7 +17,6 @@
 - `metadata-v1/` — canonical project metadata consumed by editor and automation clients
 - `resolution-v1/` — resolved package roots bound to manifest and lock digests
 
-The hosted registry and control-plane contracts are owned by Styio Platform.
 This tree owns only the Pafio client contracts.
 
 Generated third-party API-description artifacts are not contract sources in this

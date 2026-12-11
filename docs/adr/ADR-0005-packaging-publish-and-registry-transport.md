@@ -1,6 +1,6 @@
 # ADR-0005: Packaging, Publish Client, and Registry Ownership
 
-**Purpose:** Record the split between Pafio package lifecycle clients and Styio Platform registry services.
+**Purpose:** Record the split between Pafio package lifecycle clients and registry services.
 
 **Last updated:** 2026-07-30
 
@@ -20,12 +20,10 @@ Pafio owns `vendor`, deterministic `pack`, publish preflight, registry trust, an
 the `publish` client. Package archives and registry dependencies use immutable
 content identities.
 
-Styio Platform owns the registry/control-plane service, write authorization,
-promotion, hosted storage, and operational policy. Pafio contains no production
-registry server or hosted control-plane implementation.
+The registry operator owns server storage, write authorization, promotion, and
+operational policy. Pafio contains no registry server.
 
 ## Consequences
 
-Pafio client tests use only bounded fixtures. The production registry contract and
-network service tests live with Platform. The Pafio publish client may target a
-filesystem fixture or a Platform endpoint without becoming the server owner.
+Pafio client tests use bounded fixtures. Publishing targets a configured
+registry and does not change server ownership.

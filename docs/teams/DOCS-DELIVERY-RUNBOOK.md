@@ -2,7 +2,7 @@
 
 **Purpose:** Keep Pafio product contracts, generated indexes, planning state, and delivery evidence aligned.
 
-**Last updated:** 2026-10-23
+**Last updated:** 2026-12-11
 
 ## Mission
 
@@ -27,15 +27,14 @@ the Better Plan workspace, and release evidence.
    this runbook. Routine authorized maintenance does not require creating a Plan.
 5. Regenerate indexes after the docs tree changes.
 6. Keep the public Pafio command inventory aligned with executable help.
-7. Publish no site or release wording before the fixed-revision product matrix passes.
+7. Describe release behavior only after its Pafio checks pass.
 8. Remove superseded owner documents during a clean break; do not retain legacy
    names, compatibility notes, or permanent migration gates as active policy.
 9. Keep post-commit instructions on public executable gates and repository-
    relative placeholders; never publish private machine paths or removed
    sibling-repository script entrypoints.
-10. When the fixed-revision product matrix passes, close the Better Plan and gap
-   ledger together. Keep branch promotion as an explicit maintainer handoff
-   unless repository promotion is separately authorized.
+10. Keep branch promotion as an explicit maintainer handoff unless repository
+    promotion is separately authorized.
 11. Name the exact platform and source revision in release wording. Treat Linux,
     macOS, and Windows artifacts as independent publications; never infer one
     platform's readiness from another platform's gate or from shared `nightly`
@@ -48,14 +47,9 @@ the Better Plan workspace, and release evidence.
     retain independent historical workspaces in `docs/plan/`. Handoffs distinguish
     commands actually run, valid reused evidence and host check results. An
     upstream observation failure cannot be waived by ordinary workflow passes.
-15. Run the ecosystem CLI documentation gate without `--require-workspace`
-    from `docs-gate.sh` and `submit-gate.py`: a missing sibling workspace is
-    reported as a skip rather than a failure, because the gate's fixed-revision
-    workspace contract still names downstream checkouts that are not provisioned
-    on every host. `team-docs-gate.py` also classifies workflow files such as
-    `.github/workflows/audit.yml` under the owning team rules; that workflow
-    sources its trusted range scanner from the `nightly` integration trunk for
-    push events and from the pull-request base for review events.
+15. Run the Pafio documentation gate from `docs-gate.sh` and `submit-gate.py`.
+    It checks Pafio-owned contracts without any sibling checkout. Keep
+    downstream verification records out of public Pafio documentation.
 
 ## Change Classes
 
@@ -96,9 +90,8 @@ must pass the existing structural, binary and hygiene checks.
 ## Cross-Team Dependencies
 
 1. Core / Workflow reviews terminal and local workflow behavior.
-2. Registry / Publish reviews client-versus-Platform ownership.
+2. Registry / Publish reviews the registry client interface.
 3. Styio / Contracts reviews compiler and machine-contract handoffs.
-4. Platform and Vityo owners review their own adapters before public documentation.
 
 ## Handoff / Recovery
 
@@ -164,3 +157,24 @@ gate now runs the exported copies of `docs-audit.py` and `native-check.sh`
 from `export_root` so each step validates the published tree rather than the
 source checkout. The public README reading order now links the published
 `docs/plan/` collection instead of the internal workspace path.
+
+2026-11-24: Quoted the `STYIO_LLVM_MAJOR` expansions in the local CI gate
+workflow's toolchain-verification step to clear actionlint/shellcheck SC2086
+findings.
+
+2026-11-24: Declared the OpenSSL `pkeyutl -rawin` runtime requirement for
+registry signature verification in `DEPENDENCY-USAGE.md`, including the macOS
+`openssl@3` provisioning and `PAFIO_OPENSSL` override boundaries. The macOS
+native-smoke CI lane now provisions `openssl@3` through Homebrew and exports
+`PAFIO_OPENSSL` for the test run so stock LibreSSL cannot be selected.
+
+2026-11-24: Declared the tar resolution and flavor-probe boundary in
+`DEPENDENCY-USAGE.md` (`PAFIO_TAR`, then `PATH`; a one-time `tar --version`
+probe detects GNU tar so `--force-local` is emitted only for implementations
+that accept it) and documented the Windows `MAX_PATH` supported-environment
+constraint for `PAFIO_HOME`-derived paths in `docs/BUILD-AND-DEV-ENV.md` and
+the registry client contract.
+
+2026-12-11: Documented `config.example.toml`, `PAFIO_CONFIG`, and the runtime
+configuration precedence (`defaults -> config.toml -> PAFIO_* -> CLI flags`) in
+`README.md`.

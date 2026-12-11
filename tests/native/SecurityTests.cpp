@@ -87,11 +87,11 @@ TEST(SecurityTests, DefaultReadSecurityRejectsUnsupportedSchemes)
       pafio::FetchError);
 }
 
-TEST(SecurityTests, DefaultWriteSecurityNormalizesAnonymousHttpsPublish)
+TEST(SecurityTests, DefaultWriteSecurityPreservesAnonymousHttpsEndpoint)
 {
   const pafio::RegistryWriteSecurityDecision decision =
-      pafio::ResolveDefaultRegistryWriteSecurity({.registry_root = "https://upload.example.test/"});
-  EXPECT_EQ(decision.registry_root, "https://upload.example.test");
+      pafio::ResolveDefaultRegistryWriteSecurity({.registry_root = "https://upload.example.test/packages/new/"});
+  EXPECT_EQ(decision.registry_root, "https://upload.example.test/packages/new/");
   EXPECT_TRUE(decision.request_headers.empty());
   EXPECT_EQ(decision.provider_name, "public-default");
   EXPECT_EQ(decision.mode, "anonymous");
@@ -129,6 +129,15 @@ TEST(SecurityTests, DefaultWriteSecurityRequiresOptInForPlaintextHttp)
       pafio::PublishError);
 }
 
+TEST(SecurityTests, RejectsInvalidPublishEndpoints)
+{
+  for (const char *endpoint : {"https://", "https:////upload.example.test", "https://upload.example.test/?x=1",
+                               "https://upload.example.test/#fragment", "https://upload.example.test/a b"})
+  {
+    EXPECT_THROW(pafio::ResolveDefaultRegistryWriteSecurity({.registry_root = endpoint}), pafio::PublishError);
+  }
+}
+
 TEST(SecurityTests, DefaultSecurityRejectsUrlUserinfo)
 {
   EXPECT_THROW(
@@ -149,7 +158,7 @@ TEST(SecurityTests, RegisteredWriteResolverCanDelegateToDefaultChain)
     const pafio::RegistryWriteSecurityDecision decision =
         pafio::ResolveRegistryWriteSecurity({.registry_root = "https://upload.example.test/"});
     EXPECT_EQ(g_write_resolver_calls, 1);
-    EXPECT_EQ(decision.registry_root, "https://upload.example.test");
+    EXPECT_EQ(decision.registry_root, "https://upload.example.test/");
     EXPECT_TRUE(decision.request_headers.empty());
     EXPECT_EQ(decision.provider_name, "test-delegate");
     EXPECT_EQ(decision.mode, "delegated");
@@ -199,6 +208,10 @@ TEST(SecurityTests, NormalizesRegistryObjectPathWithPythonCompatiblePolicy)
   EXPECT_THROW(pafio::NormalizeRegistryObjectPath("/trust/root.json", "test"), pafio::FetchError);
   EXPECT_THROW(pafio::NormalizeRegistryObjectPath("trust/root.json/", "test"), pafio::FetchError);
   EXPECT_THROW(pafio::NormalizeRegistryObjectPath("trust\\root.json", "test"), pafio::FetchError);
+  EXPECT_THROW(pafio::NormalizeRegistryObjectPath("C:/trust/root.json", "test"), pafio::FetchError);
+  EXPECT_THROW(pafio::NormalizeRegistryObjectPath("C:trust/root.json", "test"), pafio::FetchError);
+  EXPECT_THROW(pafio::NormalizeRegistryObjectPath("D:relative.json", "test"), pafio::FetchError);
+  EXPECT_THROW(pafio::NormalizeRegistryObjectPath("trust/root:v2.json", "test"), pafio::FetchError);
 }
 
 TEST(SecurityTests, ImportsAndResolvesRegistryTrustDescriptor)
@@ -214,7 +227,7 @@ TEST(SecurityTests, ImportsAndResolvesRegistryTrustDescriptor)
       "  \"registry_root\": \"https://packages.example.test/pafio/\",\n"
       "  \"registry_name\": \"unit-registry\",\n"
       "  \"root_sha256\": \"" + root_digest + "\",\n"
-      "  \"control_plane_base_url\": \"https://packages.example.test/api/pafio-registry-control/v1\",\n"
+      "  \"control_plane_base_url\": \"https://packages.example.test/fixture-registry\",\n"
       "  \"issued_at\": \"2026-05-02T00:00:00Z\",\n"
       "  \"expires\": \"2099-06-02T00:00:00Z\"\n"
       "}\n");
@@ -312,7 +325,7 @@ TEST(SecurityTests, RejectsTrustDescriptorUrlsWithUserinfo)
       "  \"registry_root\": \"https://packages.example.test/pafio/\",\n"
       "  \"registry_name\": \"unit-registry\",\n"
       "  \"root_sha256\": \"" + root_digest + "\",\n"
-      "  \"control_plane_base_url\": \"https://user:token@packages.example.test/api/pafio-registry-control/v1\",\n"
+      "  \"control_plane_base_url\": \"https://user:token@packages.example.test/fixture-registry\",\n"
       "  \"issued_at\": \"2026-05-02T00:00:00Z\",\n"
       "  \"expires\": \"2099-06-02T00:00:00Z\"\n"
       "}\n");

@@ -35,7 +35,7 @@
     "platform": "any",
     "difficulty": "critical",
     "goal": "Deliver one consumer-only Pafio sync loop that deterministically locks, verifies and materializes dependencies, then emits the minimal Styio resolution-v1 contract.",
-    "description": "Scope: Closure: capability - one manifest-to-resolution sync transaction for path and registry dependency graphs; own the current manifest/lock/resolver/registry/security/store path, add the minimal resolution-v1 contract and focused tests, and do not extend compiler, toolchain, cloud, IDE, hosted-control-plane, Git-source, vendor, pack, or publish behavior. Context: the repository already contains a working exact-version resolver and completed supply-chain hardening, but its CLI and plan mix package consumption with compiler workflow, tool installation, cloud policy, registry service operation, and Vityo aggregation. Target: sync prepares an immutable graph, reuses a valid lock, materializes missing SHA-256 objects through bounded single-flight work, commits lock and then resolution-v1 as ordered atomic files, and reproduces the same state with --locked --offline. Design Considerations: retain O(V + E) exact-version traversal for this closure; use hash maps only for lookup, sorted vectors for graph/output determinism, per-digest locks plus temp/hash/prescan/rename for CAS commits, and a project-local resolution file modeled as a narrow package-id-to-root map. Mutable path/workspace packages expose a null content digest rather than a false manifest-derived digest. Design Value: creates the smallest independently useful and trustworthy package-manager kernel and a stable handoff that lets later ownership migrations delete broad Pafio surfaces. Constraints & Risks: preserve completed TUF/archive/atomic-write protections; no absolute paths in lockfiles; resolution commits last and digest mismatch rejects an interrupted cross-file commit; no full regression during implementation; naming migration and range solving are separate future capabilities with no compatibility shims.",
+    "description": "Scope: Closure: capability - one manifest-to-resolution sync transaction for path and registry dependency graphs; own the current manifest/lock/resolver/registry/security/store path, add the minimal resolution-v1 contract and focused tests, and do not extend compiler, editor, registry server, Git-source, vendor, pack, or publish behavior. Context: the exact-version resolver and supply-chain checks already exist and should remain focused on package consumption. Target: sync prepares an immutable graph, reuses a valid lock, materializes missing SHA-256 objects through bounded single-flight work, commits lock and then resolution-v1 as ordered atomic files, and reproduces the same state with --locked --offline. Design Considerations: retain O(V + E) exact-version traversal for this closure; use hash maps only for lookup, sorted vectors for graph/output determinism, per-digest locks plus temp/hash/prescan/rename for CAS commits, and a project-local resolution file modeled as a narrow package-id-to-root map. Mutable path/workspace packages expose a null content digest rather than a false manifest-derived digest. Design Value: creates the smallest independently useful and trustworthy package-manager kernel and a stable handoff that lets later ownership migrations delete broad Pafio surfaces. Constraints & Risks: preserve completed TUF/archive/atomic-write protections; no absolute paths in lockfiles; resolution commits last and digest mismatch rejects an interrupted cross-file commit; no full regression during implementation; naming migration and range solving are separate future capabilities with no compatibility shims.",
     "requirements": [
       "REQ-THIN-001",
       "REQ-THIN-002",
@@ -164,7 +164,7 @@
         "algorithms": "lock-first exact-version DFS with active-stack cycle detection; O(V + E)",
         "data_structures": "unordered lookup maps, compact node vectors, sorted dependency vectors and a unique digest work set",
         "state": "portable lock is committed state; SHA-256 CAS is immutable shared state; resolution-v1 is generated machine-local state and uses null content_sha256 for mutable path/workspace packages",
-        "isolation": "the core dependency graph excludes compiler workflow, toolchain, cloud, IDE and hosted control-plane modules",
+        "isolation": "the core dependency graph excludes compiler workflows, editor integrations, and registry server modules",
         "concurrency": "bounded workers across distinct digests and single-flight plus per-digest file locks for identical content"
       },
       "test_seams": [
@@ -298,7 +298,7 @@
       },
       {
         "checked": true,
-        "text": "Source/target dependency evidence proves the thin core and resolution schema do not depend on or expose compiler workflow, toolchain, cloud, IDE or hosted-control-plane behavior.",
+        "text": "Source/target dependency evidence proves the thin core and resolution schema do not depend on or expose compiler workflows, editor integrations, or registry server behavior.",
         "evidence_refs": [
           {
             "type": "command",

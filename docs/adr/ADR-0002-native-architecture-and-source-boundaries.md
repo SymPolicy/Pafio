@@ -16,12 +16,11 @@ compile-plan production, workflows, vendoring, packaging, and publishing.
 Shared file, process, hashing, locking, and path policy stays in `PafioCore`.
 
 Pafio does not compile or link Styio internals. It invokes a system executable
-through the published process contract. Registry server, hosted workspace,
-cloud job, worker, and control-plane implementations live only in Styio
-Platform.
+through the published process contract. Pafio includes a registry client,
+not a registry server.
 
 ## Consequences
 
 Native targets and focused tests follow domain ownership. The CLI cannot become
 a second serializer or resolver, and this repository cannot host extension
-trees that reintroduce compiler or Platform implementations.
+trees that duplicate compiler or registry server implementations.

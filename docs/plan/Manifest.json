@@ -11,8 +11,8 @@
       "docs/plan/pafio-product-convergence/Evidence.md"
     ],
     "purpose": "Preserve the accepted product-wide Pafio ownership and ecosystem convergence delivery record.",
-    "goal": "Make Pafio the package and project workflow entry for externally installed Styio and cut every ecosystem owner over to that boundary.",
-    "description": "Completed clean-break delivery for the Pafio command surface, machine contracts, ecosystem ownership, public identity, and fixed-revision release matrix.",
+    "goal": "Make Pafio the package and project workflow entry for externally installed Styio and keep its external interfaces explicit.",
+    "description": "Completed clean-break delivery for the Pafio command surface, machine contracts, public identity, and Pafio’s local regression.",
     "checkpoints": "pafio-product-convergence/Checkpoints.json",
     "kind": "group",
     "capability_key": "pafio/product-workflows",

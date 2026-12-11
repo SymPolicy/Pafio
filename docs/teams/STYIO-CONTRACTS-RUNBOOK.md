@@ -34,6 +34,9 @@ Styio.
    Snapshot/delta/runtime assertions are mandatory; scripted executors establish
    harness behavior only. Report consumer defects to their repository owner.
 
+9. Keep the contract index focused on Pafio’s versioned public interfaces.
+   Document Pafio’s own interface verification, not downstream release records.
+
 ## Change Classes
 
 1. Small: handoff documentation or error wording.

@@ -35,18 +35,6 @@ jobs:
       # the ecosystem doc gate, binary policy by check_no_binaries, and
       # the license/dependency-manifest/usage-boundary evidence by
       # dependency-policy-check.
-      # The ecosystem CLI doc gate's canonical implementation lives in the
-      # sibling styio-nightly checkout; the wrapper skips without it, so pin
-      # the revision it delegates to before the gates run.
-      - name: Check out the canonical ecosystem doc gate
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          repository: SymPolicy/Styio
-          ref: 0f6680caec26e34aae0d39e70654eb25493fe553
-          path: styio-nightly
-          sparse-checkout: scripts/ecosystem-cli-doc-gate.py
-          persist-credentials: false
-
       - name: Run policy and defect-queue gates
         working-directory: Pafio
         run: |
@@ -101,18 +89,26 @@ jobs:
           # cannot weaken the check that reviews it: the pull-request or
           # merge-queue base for those events, the protected integration
           # trunk's tip for everything else (github.event.before is
-          # self-selected and untrusted). Fail closed when the trusted
-          # copy cannot be obtained.
+          # self-selected and untrusted). When that revision predates the
+          # scanner — the first promotion to stable or release, whose base
+          # does not carry it — fall back to the pinned bootstrap revision
+          # below, a protected-trunk commit that ships the scanner. Fail
+          # closed when no trusted copy can be obtained.
+          SCANNER_BOOTSTRAP_REV="b1e987b1fc4d6c75d75b7632eda7fdd5b1a9a4c1"
           case "$GITHUB_EVENT_NAME" in
             pull_request|pull_request_target|merge_group)
               SRC="$BASE"
               ;;
             *)
-              git fetch --no-tags --depth=1 origin nightly
+              git fetch --no-tags origin nightly
               SRC="FETCH_HEAD"
               ;;
           esac
           if [ -n "$SRC" ] && git show "$SRC:scripts/secret-scan.py" > "$SCANNER" 2>/dev/null; then
+            :
+          elif git show "$SCANNER_BOOTSTRAP_REV:scripts/secret-scan.py" > "$SCANNER" 2>/dev/null \
+            || { git fetch --no-tags origin "$SCANNER_BOOTSTRAP_REV" \
+              && git show "FETCH_HEAD:scripts/secret-scan.py" > "$SCANNER" 2>/dev/null; }; then
             :
           else
             echo "::error::trusted secret scanner unavailable"

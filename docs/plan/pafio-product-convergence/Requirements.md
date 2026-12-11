@@ -19,9 +19,6 @@
   and `[build].implicit-std`, with no toolchain channel or pin.
 - **REQ-CONV-008:** All public and internal identity changes to Pafio with no alias,
   shim, fixture, protocol fallback, or legacy-data migration.
-- **REQ-CONV-009:** Styio, Platform, Vityo, the site, and audit policy consume or
-  advertise the owner-specific Pafio contracts.
-- **REQ-CONV-010:** Focused closure tests precede one full suite per repository and
-  one fixed-revision product matrix.
+- **REQ-CONV-010:** Focused tests precede the complete Pafio regression.
 
 Styio system package distribution and migration of old project data are out of scope.

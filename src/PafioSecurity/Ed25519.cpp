@@ -1,5 +1,8 @@
 #include "PafioSecurity/Ed25519.hpp"
 
+#include <chrono>
+#include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -7,7 +10,9 @@
 #include <string>
 #include <vector>
 
-#if !defined(_WIN32)
+#if defined(_WIN32)
+#include <random>
+#else
 #include <stdlib.h>
 #endif
 #if defined(__APPLE__)
@@ -62,7 +67,25 @@ class ScopedTemporaryDirectory
 public:
   ScopedTemporaryDirectory() {
 #if defined(_WIN32)
-    throw pafio::FetchError("ed25519 verification is not supported on Windows");
+    // mkdtemp is POSIX-only; claim a uniquely named directory under the temp
+    // root, retrying on the improbable name collision.
+    std::random_device entropy;
+    const fs::path base = fs::temp_directory_path();
+    for (unsigned attempt = 0; attempt < 128U; ++attempt) {
+      const uint64_t token =
+        (static_cast<uint64_t>(entropy()) << 32U) ^ static_cast<uint64_t>(entropy()) ^
+        static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()) ^ attempt;
+      char name[64];
+      std::snprintf(
+        name, sizeof(name), "pafio-ed25519-%016llx", static_cast<unsigned long long>(token));
+      const fs::path candidate = base / name;
+      std::error_code ec;
+      if (fs::create_directory(candidate, ec)) {
+        path_ = candidate;
+        return;
+      }
+    }
+    throw pafio::FetchError("failed to create secure temporary ed25519 verify directory");
 #else
     std::string pattern = (fs::temp_directory_path() / "pafio-ed25519-XXXXXX").string();
     std::vector<char> buffer(pattern.begin(), pattern.end());

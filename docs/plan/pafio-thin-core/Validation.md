@@ -14,8 +14,7 @@
 `sync` 形成 `pafio.lock` 与 `.pafio/resolution-v1.json`。  
 第二次执行（含服务关闭后的 `--locked --offline`）重放相同锁定状态，不产生字节漂移。  
 
-`sync`/CAS/resolution 内核是本次交付边界，不包含 build/run/test、toolchain、cloud、hosted control-plane、
-Vityo、pack 或 publish 客户端行为。
+`sync`/CAS/resolution 内核是本次交付边界，不包含 build/run/test、编译器管理、registry 服务端、编辑器集成、pack 或 publish 客户端行为。
 
 ## 2. 合同字节约束
 

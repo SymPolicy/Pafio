@@ -7,7 +7,7 @@
 ## Mission
 
 Maintain safe package consumption and publication clients without implementing
-Platform storage, authorization, promotion, mirror, or deployment services.
+server storage, authorization, promotion, mirror, or deployment services.
 
 ## Owned Surface
 
@@ -20,14 +20,14 @@ Platform storage, authorization, promotion, mirror, or deployment services.
 
 1. Verify trust metadata, immutable identity, size, digest, and archive paths.
 2. Keep cache promotion atomic and offline behavior deterministic.
-3. Keep `.pafio.src.tar` and Platform publish-request contracts aligned.
-4. Send service-side changes to Styio Platform.
+3. Keep `.pafio.src.tar` and the publish-client request contract aligned. Use
+   the full publish URL from `--registry`; never infer its path.
 
 ## Change Classes
 
 1. Small: local validation or documentation fix.
 2. Medium: cache, trust, pack, or publish request behavior.
-3. High: immutable object identity, archive security, or Platform route.
+3. High: immutable object identity, archive security, or publish-client protocol.
 
 ## Required Gates
 
@@ -38,10 +38,17 @@ python3 tests/interop/native-contract-source-gate.py
 
 ## Cross-Team Dependencies
 
-Core / Workflow reviews dependency-visible behavior. Platform reviews service
-contracts. Docs / Delivery reviews registry ownership text.
+Core / Workflow reviews dependency-visible behavior. Docs / Delivery reviews
+registry ownership text.
 
 ## Handoff / Recovery
 
 Record the client stage, immutable identity, structured failure category, and
-whether the next action belongs to Pafio or Platform. Never record credentials.
+whether the next action belongs to the client or the registry operator. Never
+record credentials.
+
+2026-11-24: Documented the registry checkout staging constraint on Windows:
+`PAFIO_HOME` and derived cache, blob, and checkout paths stay within the
+Win32 `MAX_PATH` limit because pafio is not long-path aware and external
+archive tools receive the same paths. The decision is recorded in the
+registry client contract and the build and development environment document.

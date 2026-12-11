@@ -42,21 +42,12 @@ independent `PortableProcess.*` contracts plus CLI probes. The default dispatch
 still runs the full workflow; focused process evidence does not replace the
 platform's complete release acceptance.
 
-For cross-repository checkouts, CI first tries the Pafio branch name and falls
-back independently to each sibling repository's `nightly` branch when that
-branch does not exist there. A Pafio-only change therefore does not require
-creating empty matching branches in Styio or Vityo.
-
-Cross-repository documentation changes run the ecosystem CLI docs gate:
+The documentation gate validates Pafio-owned contracts without other checkouts:
 
 ```bash
-cd <pafio-workspace>
-python3 scripts/ecosystem-cli-doc-gate.py --require-workspace --workspace-root <workspace-root>
+python3 scripts/ecosystem-cli-doc-gate.py
 ```
 
-The docs gate validates the Pafio-owned surface locally by default. Its explicit
-workspace form checks fixed Pafio, Styio, Styio Platform, and Vityo
-documentation; it never discovers or delegates to a mutable sibling checkout.
 The commit message body should record the checks that were actually run.
 
 ## Final Regression

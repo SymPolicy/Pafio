@@ -55,5 +55,5 @@ path/workspace 的 `content_sha256` 为 `null`。
 
 ### REQ-THIN-005 严格边界
 
-首个闭环不新增 build/run/test/check、toolchain、cloud、hosted control-plane 或 pack/publish
+首个闭环不新增 build/run/test/check、编译器管理、registry 服务端或 pack/publish
 内核行为。相关旧表面保持收敛清单待移除，不在本节点新增开发。

@@ -34,13 +34,8 @@ add/remove/sync/fetch/build/run/test/lock/tree/vendor/pack/publish/registry/tool
 |---|---|
 | 编译工作流与 compile-plan | `src/PafioApp/WorkflowApp.cpp`, `src/PafioPlan/CompilePlan.cpp` |
 | 编译器安装与 toolchain | `src/PafioApp/ToolApp.cpp`, `src/PafioTool/`, `src/PafioToolchain/` |
-| 云策略与任务 | `src/PafioApp/CloudApp.cpp`, `src/PafioCloud/`, `src/pafio_cloud_stress/` |
-| IDE/Vityo 聚合载荷 | `src/PafioResolve/ProjectGraphContract.cpp` |
-| registry 服务端/控制面 | `src/pafio_registry_v2/`, `scripts/registry-v2-control-plane-server.py`, hosted/control-plane contracts |
 
-`ProjectGraphContract.cpp` 直接依赖 cloud、tool、toolchain 和 lock 状态，说明所谓“project graph”
-已不再是包图，而是跨产品聚合对象。继续完成原路线中的 workflow receipts、Vityo payloads 和
-platform policy 会加深这一耦合。
+包管理核心只负责包图，不聚合其他产品的状态。
 
 ### 当前求解与缓存事实
 

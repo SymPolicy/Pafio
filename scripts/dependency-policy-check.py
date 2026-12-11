@@ -9,6 +9,8 @@ Verifies the surfaces the retired centralized audit covered locally:
   ``scripts/dependency-policy.json`` (approved source prefix, scope, and
   pinned SHA-256), declares a matching ``URL_HASH``, and is named in
   ``DEPENDENCY-USAGE.md`` per that document's own dependency policy;
+- every container image referenced by tracked ``.github/workflows`` jobs is
+  pinned to the reviewed ``name:tag@sha256:`` digest on the same allowlist;
 - test-scoped dependencies stay under ``tests/``;
 - the component inventory and usage-boundary records are present.
 """
@@ -86,6 +88,17 @@ def load_policy(path: pathlib.Path) -> dict[str, dict[str, str]]:
             raise ValueError(f"dependency policy entry '{name}' license is not an SPDX identifier")
         if entry["scope"] not in {"build", "test"}:
             raise ValueError(f"dependency policy entry '{name}' scope must be build or test")
+    images = payload.setdefault("approved_container_images", {})
+    if not isinstance(images, dict):
+        raise ValueError("dependency policy approved_container_images must be an object")
+    for image_ref, entry in images.items():
+        if not re.fullmatch(r"[A-Za-z0-9._/-]+:[A-Za-z0-9._-]+", image_ref):
+            raise ValueError(f"container image reference '{image_ref}' must be name:tag")
+        for field in ("sha256", "source", "usage"):
+            if not isinstance(entry.get(field), str) or not entry[field]:
+                raise ValueError(f"container image '{image_ref}' is missing '{field}'")
+        if not re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]):
+            raise ValueError(f"container image '{image_ref}' sha256 must be 64 lowercase hex")
     return payload
 
 
@@ -108,6 +121,42 @@ def tracked_cmake_files(root: pathlib.Path) -> list[pathlib.Path]:
         for rel in proc.stdout.decode().split("\0")
         if rel and (root / rel).is_file()
     ]
+
+
+WORKFLOW_IMAGE_RE = re.compile(r"image:\s*([^\s}#]+)")
+PINNED_IMAGE_RE = re.compile(
+    r"^(?P<name>[A-Za-z0-9._/-]+):(?P<tag>[A-Za-z0-9._-]+)@sha256:(?P<digest>[0-9a-f]{64})$"
+)
+
+
+def tracked_workflow_files(root: pathlib.Path) -> list[pathlib.Path]:
+    """Every tracked GitHub Actions workflow is CI input: its job and service
+    container images execute repository code and report gate results."""
+    proc = subprocess.run(
+        ["git", "ls-files", "-z", "--", ".github/workflows/*.yml", ".github/workflows/*.yaml"],
+        cwd=root,
+        capture_output=True,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.decode().strip() or "git ls-files failed")
+    return [
+        root / rel
+        for rel in proc.stdout.decode().split("\0")
+        if rel and (root / rel).is_file()
+    ]
+
+
+def workflow_container_images(
+    root: pathlib.Path,
+) -> tuple[list[tuple[str, pathlib.Path]], list[str]]:
+    found: list[tuple[str, pathlib.Path]] = []
+    errors: list[str] = []
+    for path in tracked_workflow_files(root):
+        rel = path.relative_to(root)
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            for match in WORKFLOW_IMAGE_RE.finditer(line):
+                found.append((match.group(1), rel))
+    return found, errors
 
 
 def strip_cmake_comments(text: str) -> str:
@@ -320,6 +369,37 @@ def main() -> int:
         inventory = texts.get("docs/specs/TECHNOLOGY-COMPONENT-INVENTORY.md", "")
         if inventory and name not in inventory:
             errors.append(f"{rel}: dependency '{name}' is not reconciled in the component inventory")
+
+    inventory = texts.get("docs/specs/TECHNOLOGY-COMPONENT-INVENTORY.md", "")
+    approved_images = policy["approved_container_images"]
+    images, image_errors = workflow_container_images(root)
+    errors.extend(image_errors)
+    for image_value, rel in images:
+        pinned = PINNED_IMAGE_RE.fullmatch(image_value)
+        if pinned is None:
+            errors.append(
+                f"{rel}: container image '{image_value}' must be pinned as name:tag@sha256:<64 hex>"
+            )
+            continue
+        approved = approved_images.get(f"{pinned['name']}:{pinned['tag']}")
+        if approved is None:
+            errors.append(
+                f"{rel}: container image '{pinned['name']}:{pinned['tag']}' is not on the approved-image allowlist"
+            )
+            continue
+        if pinned["digest"] != approved["sha256"]:
+            errors.append(
+                f"{rel}: container image '{image_value}' digest does not match the reviewed pin"
+            )
+    for image_ref in approved_images:
+        if usage and image_ref not in usage:
+            errors.append(
+                f"container image '{image_ref}' is not recorded in DEPENDENCY-USAGE.md"
+            )
+        if inventory and image_ref not in inventory:
+            errors.append(
+                f"container image '{image_ref}' is not reconciled in the component inventory"
+            )
 
     for error in errors:
         sys.stderr.write(f"dependency-policy: {error}\n")

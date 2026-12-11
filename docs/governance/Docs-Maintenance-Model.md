@@ -16,8 +16,8 @@
 - `operations/`: repository-local artifact and delivery procedures
 - `teams/`: review routing
 
-Styio and Styio Platform contracts are linked from their owning repositories;
-Pafio does not keep a second service or compiler specification.
+Pafio documents its public client interfaces and compiler handoff, not external
+server or compiler implementations.
 
 ## Update Rule
 

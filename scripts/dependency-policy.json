@@ -19,5 +19,12 @@
       "license": "BSD-3-Clause"
     }
   },
+  "approved_container_images": {
+    "debian:trixie": {
+      "sha256": "3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2",
+      "source": "https://hub.docker.com/_/debian",
+      "usage": "Debian 13 trixie CI container for the local-ci-gate and secret-scan jobs"
+    }
+  },
   "project_license": "Apache-2.0"
 }

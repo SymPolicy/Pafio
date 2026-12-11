@@ -9,8 +9,7 @@ content hashes, bounded downloads, archive prescan, atomic writes, file locks,
 and the explicit Styio subprocess.
 
 Credentials, production keys, account policy, registry write authorization,
-hosted workspace data, and backend runtime records are not stored in this
-repository. Service-side security policy belongs to Styio Platform.
+and backend runtime records do not belong in this repository.
 
 Security changes require focused malicious-input and rollback tests before the
 final repository regression.

@@ -1,5 +1,7 @@
 .DS_Store
 .cursor/
+.factory/
+.probator/
 .idea/
 .vscode/
 .cache/
@@ -98,3 +100,4 @@ docs/audit/defects/*
 # Better Plan runtime lock state is host-local; never commit it.
 **/.better-plan.lock
 **/.better-plan-checks/
+/docs/plans/

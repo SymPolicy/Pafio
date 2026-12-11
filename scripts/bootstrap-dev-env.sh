@@ -101,9 +101,16 @@ install_system_packages() {
 
 install_python_tooling() {
   log "installing standardized CMake/CTest into $TOOL_VENV"
+  local pinned
+  pinned="$(sed -n 's/^cmake==\([^[:space:]\\]*\).*/\1/p' "$ROOT/scripts/bootstrap-tool-requirements.txt" | head -n1)"
+  if [[ -z "$pinned" || "$pinned" != "$CMAKE_STANDARD_VERSION" ]]; then
+    fail "bootstrap-tool-requirements.txt pins cmake==${pinned:-<none>} but CMAKE_STANDARD_VERSION is $CMAKE_STANDARD_VERSION; update the hashed requirements to change the toolchain"
+  fi
   python3 -m venv "$TOOL_VENV"
-  "$TOOL_VENV/bin/python" -m pip install --upgrade pip
-  "$TOOL_VENV/bin/python" -m pip install "cmake==$CMAKE_STANDARD_VERSION"
+  # The venv-provisioned pip installs the pinned, hash-checked requirements;
+  # no mutable package index input executes under the bootstrap user.
+  "$TOOL_VENV/bin/python" -m pip install --require-hashes \
+    -r "$ROOT/scripts/bootstrap-tool-requirements.txt"
 }
 
 print_summary() {

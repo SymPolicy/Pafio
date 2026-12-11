@@ -18,6 +18,7 @@ set(PAFIO_FOUNDATION_SOURCES
     PafioCore/ContractLexicon.cpp
     PafioCore/FileLock.cpp
     PafioCore/Paths.cpp
+    PafioCore/RuntimeConfig.cpp
     PafioCore/Process.cpp
     PafioCore/Sha256.cpp
     PafioCore/ToolPaths.cpp
@@ -80,6 +81,10 @@ set(PAFIO_GENERATED_INCLUDE "${CMAKE_BINARY_DIR}/generated")
 file(MAKE_DIRECTORY "${PAFIO_GENERATED_INCLUDE}")
 file(WRITE "${PAFIO_GENERATED_INCLUDE}/EmbeddedStyioSupportToml.inc"
   "R\"PAFIO_TOML(\n${PAFIO_STYIO_SUPPORT_TOML})PAFIO_TOML\"")
+set(runtime_defaults "${CMAKE_SOURCE_DIR}/config.example.toml")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${runtime_defaults}")
+file(READ "${runtime_defaults}" runtime_toml)
+file(WRITE "${PAFIO_GENERATED_INCLUDE}/EmbeddedRuntimeConfig.inc" "R\"PAFIO_TOML(${runtime_toml})PAFIO_TOML\"")
 set_source_files_properties(PafioCompat/Compat.cpp PROPERTIES
   OBJECT_DEPENDS "${PAFIO_GENERATED_INCLUDE}/EmbeddedStyioSupportToml.inc")
 

@@ -17,6 +17,9 @@ registry trust  machine-info
 `install`, `use`, `set`, `tool`, `cloud`, `fetch`, `lock`, and `project-graph`
 are not commands and have no aliases.
 
+Non-dry-run `publish` requires the full publish endpoint in `--registry`, not
+a registry base URL. See the [registry client contract](../registry/Pafio-Registry-Client-Contract.md).
+
 ## Workflow transaction
 
 `check`, `build`, `run`, and `test` execute the same sync transaction before

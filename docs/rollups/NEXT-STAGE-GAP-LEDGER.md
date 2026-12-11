@@ -6,16 +6,9 @@
 
 ## Release Handoff
 
-The fixed-commit Styio, Pafio, Platform, Vityo, site, audit, and
-aggregate-workspace acceptance matrix is complete. Promotion of the recorded
-revisions into the coordinated nightly window is an external maintainer
-operation, not an implementation gap in this plan.
-
-The coordinated `nightly` window promotes a shared source revision, not one
-aggregate cross-platform binary release. Linux, macOS, and Windows artifacts
-are accepted and published independently. Windows publication remains a
-separate Windows-environment operation and is not a prerequisite for promoting
-the current shared source revision to `nightly`.
+Pafio promotion is a maintainer operation. Linux, macOS, and Windows artifacts
+are accepted and published independently. A source promotion is not evidence
+that a platform artifact passed its own checks.
 
 No managed compiler channel or new operating-system package distribution
 channel is part of this delivery.

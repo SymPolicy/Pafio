@@ -10,10 +10,5 @@ and resolution state, content-addressed storage, offline/frozen sync, and
 vendoring. The product surface adds project creation, metadata v1,
 check/build/run/test orchestration, tree, pack, and publish.
 
-Styio is a system prerequisite and owns compilation outputs. Styio Platform
-owns registry services and hosted execution. Vityo consumes their published
-machine contracts without reading `PAFIO_HOME`.
-
-The fixed-revision ecosystem matrix is accepted and recorded in
-`docs/plan/pafio-product-convergence/`. No product-boundary implementation gap
-remains in this delivery.
+Styio is an external prerequisite and owns compilation outputs. Consumers use
+published Pafio machine contracts without reading `PAFIO_HOME`.

@@ -25,9 +25,8 @@
 - `operations/` owns repository-local artifact and delivery procedures.
 - `teams/` owns review routing for the current product boundary.
 
-Styio owns compilation contracts. Styio Platform owns registry services, hosted
-workspaces, cloud jobs, and workers. This repository does not duplicate either
-owner's server or compiler implementation.
+Styio owns compilation contracts. Pafio provides package and registry clients,
+not a compiler or registry server.
 
 Generated `INDEX.md` files are inventories, not normative sources.
 

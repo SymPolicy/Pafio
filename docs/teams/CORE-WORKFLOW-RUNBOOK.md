@@ -2,12 +2,12 @@
 
 **Purpose:** Route maintenance for Pafio manifests, dependency transactions, metadata, and local workflows.
 
-**Last updated:** 2026-10-23
+**Last updated:** 2026-12-11
 
 ## Mission
 
 Maintain the local-first Pafio product without assuming ownership of compiler
-installation or hosted execution.
+installation or external execution services.
 
 ## Owned Surface
 
@@ -15,19 +15,19 @@ installation or hosted execution.
 2. `src/PafioResolve/`, `src/PafioWorkflow/`, and `src/PafioPlan/`
 3. `src/PafioCore/`, `src/PafioTree/`, and `src/PafioVendor/`
 4. focused native and CLI tests
-5. black-box acceptance for public workflow and ecosystem-verifier behavior
+5. black-box acceptance for public workflow behavior
 
 ## Daily Workflow
 
 1. Start from the CLI and manifest contracts.
 2. Keep one sync transaction behind `check`, `build`, `run`, and `test`.
+   Remote publish sends one request to the explicit full endpoint.
 3. Keep metadata bounded to its seven v1 fields.
 4. Exercise the smallest relevant native filter before cross-repository tests.
-5. Keep the fixed-revision verifier acceptance isolated from live owner
-   worktrees; validate executable new/build/frozen/metadata behavior only in the
-   final full product matrix.
+5. Exercise `new`, `build`, frozen rebuilds, and metadata with the supported
+   compiler interface.
 6. Exercise registry graph resolution with a minimal verified cache fixture.
-   Do not revive filesystem publish or duplicate the Platform registry service
+   Do not revive filesystem publish or duplicate a registry server
    to prepare repository-local tests.
 7. Keep the top-level `-h` and `--help` aliases equivalent and cover both forms
    with executable CLI tests.
@@ -40,7 +40,12 @@ installation or hosted execution.
    supplies a deadline; native Windows exit codes do not claim POSIX signals.
    The `pafio check|build|run|test` compile invocation deliberately passes no
    internal deadline so a healthy compiler runs to completion; the invoking
-   job or environment supplies any bound, while every other external call
+   job or environment supplies any bound. Registry object downloads, the
+   remote trust-descriptor read, and the registry publish POST likewise
+   run without a fixed transfer deadline or low-speed abort — a connected
+   transfer that is still making progress must not be killed and repurchased;
+   connect-time bounds, size limits, checksums, scheme pins, and explicit
+   transport failure still constrain them — while every other external call
    still uses `kExternalProcessStepTimeout`.
    Exercise `pafio_process_tests` on the actual target platform before updating
    a downstream fixed product matrix. CLI headers declare their own standard
@@ -61,7 +66,7 @@ installation or hosted execution.
 ## Required Gates
 
 ```bash
-cmake --build build-codex --target pafio pafio_native_tests
+cmake --build build-codex
 ctest --test-dir build-codex -R '<focused-pattern>' --output-on-failure
 git diff --check
 ```
@@ -129,3 +134,39 @@ reads only follow redirects when no provider headers are attached
 `--allow-plaintext-http` usage line. Focused coverage lives in
 `TufVerifierTests`, `PackTests`, `ManifestTests`, and the `pafio_cli_*_help`
 CTest entries.
+
+2026-11-24: Added the `pafio_blackbox_offline_resolution` CTest entry driven by
+`tests/integration/scripts/offline-resolution.py`, which exercises the built
+`pafio` binary against a synthetic path-dependency graph through the public CLI
+(`sync`, `tree`, `metadata`) and asserts missing-dependency, missing-lockfile
+and tampered-lockfile rejections. A supplied `--work-dir` is a container only:
+each invocation writes into a freshly created `run-*` subdirectory inside it
+and never deletes existing contents.
+
+2026-11-24: Closed the Ed25519 verification platform gaps. The scratch
+directory in `PafioSecurity/Ed25519.cpp` no longer throws on Windows: it claims
+a uniquely named directory under the temporary root with retries, matching the
+POSIX `mkdtemp` contract. `ResolvedOpenSslPath` on macOS now honors
+`PAFIO_OPENSSL`, then the provisioned Homebrew `openssl@3` keg locations
+(keg-only, not necessarily linked onto `PATH`), then `PATH`, and rejects a
+resolved LibreSSL binary with a remediation hint instead of failing
+`pkeyutl -rawin` at verify time.
+
+2026-11-24: Kept archive subprocess calls working when `tar` resolves to GNU
+tar on Windows. GNU tar parses an `-f` operand containing a drive-letter
+colon as remote `host:path` syntax, and it additionally unquotes escape
+sequences (`\t`, `\r`, `\a`, octal bytes) inside `-C` and member-name
+operands, which corrupted Windows paths containing those letter pairs.
+`pafio::TarLocalFileArgs` in `PafioCore/ToolPaths` prepends `--force-local`
+only after a one-time `tar --version` probe identifies GNU tar — bsdtar
+rejects the option — and registry-blob and git-snapshot extraction now run
+tar inside the destination working directory instead of passing `-C`.
+Verified on Windows with `PAFIO_TAR` pointing at MSYS2 GNU tar 1.34 and at
+System32 bsdtar (`TufVerifierTests` 9/9 under each) and on macOS bsdtar.
+
+2026-12-11: Converged native (`PafioCore/RuntimeConfig`) and Python
+(`src/pafio_config.py`) runtime configuration loading across compiled defaults,
+optional `config.toml` under `PAFIO_HOME` (or `PAFIO_CONFIG`), `PAFIO_*`
+environment overrides, and explicit CLI flags for registry URLs, timeout bounds,
+and tool paths. Focused coverage lives in `RuntimeConfigTests`,
+`tests/unit/test_pafio_config.py`, and `tests/integration/scripts/config-parity.py`.

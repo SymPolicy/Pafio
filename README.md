@@ -25,14 +25,27 @@ Pafio remains useful offline when the selected lock and required sources are
 already available. `--locked` forbids lock mutation, `--offline` forbids network
 access, and `--frozen` enables both restrictions.
 
+## Runtime configuration
+
+`config.example.toml` lists the supported operational settings and defaults.
+Copy it to `$PAFIO_HOME/config.toml` (normally `~/.pafio/config.toml`) or select
+another file using `PAFIO_CONFIG`. Without `PAFIO_HOME`, Windows uses `HOME`,
+then `USERPROFILE`, then `HOMEDRIVE` plus `HOMEPATH` for `~`.
+Values are positive 32-bit unsigned integers.
+Unknown fields, invalid TOML and files over 64 KiB are rejected as a whole.
+Each command takes one immutable snapshot; a malformed edit warns on stderr
+and retains the last valid snapshot for that file (defaults on first use).
+Removing the file restores defaults. Connection establishment is bounded;
+connected transfers, builds and archive operations have no elapsed-time cutoff.
+Credentials, project manifests and compiler selection are not runtime settings.
+
 ## Ownership
 
 - Pafio: `pafio.toml`, `pafio.lock`, `.pafio/`, dependency and project workflows,
   metadata v1, vendor, pack, and publish client behavior.
 - Styio: compile-plan consumption, compilation, diagnostics, receipts, runtime
   events, and compiler machine information.
-- Styio Platform: registry/control plane, hosted workspace, cloud jobs, and workers.
-- Vityo: adapters over Pafio, Styio, and Platform machine contracts.
+- Pafio’s published metadata and workflow envelopes are the interfaces for external consumers.
 
 The completed trusted dependency kernel is an internal Pafio subsystem, not the
 whole product boundary. Legacy names, commands, data, and protocol values are not

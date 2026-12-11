@@ -27,7 +27,7 @@ jobs:
     # GitHub-hosted Linux runner is only the container host; toolchain commands run in Debian 13.
     runs-on: ubuntu-latest
     container:
-      image: debian:trixie
+      image: debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
     timeout-minutes: 75
     env:
       STYIO_LLVM_MAJOR: "18"
@@ -67,8 +67,8 @@ jobs:
           python3 --version
           cmake --version | head -n1
           ctest --version | head -n1
-          clang-${STYIO_LLVM_MAJOR} --version | head -n1
-          llvm-config-${STYIO_LLVM_MAJOR} --version
+          "clang-${STYIO_LLVM_MAJOR}" --version | head -n1
+          "llvm-config-${STYIO_LLVM_MAJOR}" --version
 
       - name: Resolve CI refs
         id: ci_refs
@@ -135,6 +135,11 @@ jobs:
           cmake --version | head -n1
           python3 --version
 
+      - name: Provision compatible OpenSSL
+        run: |
+          brew list --versions openssl@3 >/dev/null 2>&1 || brew install openssl@3
+          echo "PAFIO_OPENSSL=$(brew --prefix openssl@3)/bin/openssl" >> "$GITHUB_ENV"
+
       - name: Configure native build
         run: cmake -S pafio-nightly -B pafio-nightly/build-ci-macos -DPAFIO_BUILD_TESTS=ON
 
@@ -174,11 +179,32 @@ jobs:
 
       - name: Build native CLI
         shell: pwsh
-        run: cmake --build pafio-nightly/build-ci-windows --config Debug --target pafio pafio_process_tests pafio_windows_process_producer_tests --parallel 4
+        run: cmake --build pafio-nightly/build-ci-windows --config Debug --target pafio pafio_process_tests pafio_windows_process_producer_tests pafio_tuf_tests --parallel 4
+
+      - name: Provision compatible OpenSSL
+        shell: pwsh
+        run: |
+          $candidates = @("C:\msys64\usr\bin\openssl.exe", "C:\msys64\mingw64\bin\openssl.exe") + ((Get-Command openssl.exe -ErrorAction SilentlyContinue).Source)
+          $openssl = $null
+          foreach ($candidate in $candidates) {
+            if ($candidate -and (Test-Path $candidate) -and ((& $candidate version) -match '^OpenSSL 3\.')) {
+              $openssl = $candidate
+              break
+            }
+          }
+          if ($null -eq $openssl) {
+            throw "no OpenSSL 3 binary found for the signed-registry fixture"
+          }
+          "PAFIO_OPENSSL=$openssl" >> $env:GITHUB_ENV
+          & $openssl version
 
       - name: Verify native process contracts
         shell: pwsh
         run: ctest --test-dir pafio-nightly/build-ci-windows --build-config Debug --tests-regex '^(PortableProcess\.|WindowsProcessProducerTests\.)' --output-on-failure
+
+      - name: Verify signed registry resolution
+        shell: pwsh
+        run: ctest --test-dir pafio-nightly/build-ci-windows --build-config Debug --tests-regex '^TufVerifierTests\.' --output-on-failure
 
       - name: Probe native CLI
         shell: pwsh

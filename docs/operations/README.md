@@ -5,8 +5,7 @@
 **Last updated:** 2026-08-01
 
 This directory owns reproducible source-tree and release validation for Pafio.
-It does not contain registry-server, hosted execution, worker, compiler
-distribution, or cloud operations.
+It does not cover registry server operations or compiler distribution.
 
 Current operational entry:
 
