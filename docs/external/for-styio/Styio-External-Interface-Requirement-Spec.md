@@ -1,10 +1,10 @@
 # Styio External Interface Requirement Spec
 
-**Purpose:** Define the published `styio` interfaces that `pafio` depends on, so the compiler team can implement them without reading `pafio` internals and the package-manager team can validate them through black-box gates.
+**Purpose:** Document the published interfaces Pafio uses to discover and invoke a compiler.
 
-**Audience:** `styio` maintainers implementing compiler-side interfaces, and `pafio` maintainers validating published compiler compatibility.
+**Audience:** Maintainers of Pafio's compiler adapter.
 
-**Last updated:** 2026-04-12
+**Last updated:** 2026-12-14
 
 ## 1. Ownership and Boundary
 
@@ -12,7 +12,7 @@
 
 - the package-manager-side compile-plan schema under `contracts/compile-plan/`
 - the compatibility matrix under `contracts/compat/styio-support.toml`
-- the black-box acceptance gate that validates a published `styio` binary
+- the CLI and plan output produced by Pafio
 
 `styio` owns:
 
@@ -213,7 +213,7 @@ Human-readable stderr may still exist, but `pafio` integration must not depend o
 1. `styio --machine-info=json`
 2. `contracts/compat/styio-support.toml`
 
-That means the `styio` team must not ask `pafio` to infer support from:
+Pafio does not infer support from:
 
 - repository branch names
 - compiler source layout
@@ -222,43 +222,13 @@ That means the `styio` team must not ask `pafio` to infer support from:
 
 The published handshake is the compatibility source of truth.
 
-## 6. Black-Box Acceptance
+## 6. Pafio workflow tests
 
-The handoff gate for the compiler team is:
+Exercise the Pafio CLI on a temporary project with an installed compiler.
+Check Pafio-owned status, plan and lock behavior. The product's runtime
+compatibility decision uses the published machine information.
 
-```text
-./scripts/styio-interface-gate.py --styio-bin /absolute/path/to/styio
-```
-
-When compile-plan support is published, the handoff gate becomes:
-
-```text
-./scripts/styio-interface-gate.py --styio-bin /absolute/path/to/styio --require-compile-plan
-```
-
-The gate validates:
-
-- machine-info command availability
-- required handshake fields and types
-- direct compatibility acceptance through `pafio check`
-- compile-plan advertisement when requested
-- `styio --compile-plan <path>` execution against a real plan, with a working build and output materialization under the invocation's declared roots
-- with `--task-resource`, real Pafio check/build/test/run workflows against the candidate binary, including compile-failure/repair transitions, concurrent invocations, snapshot/delta, and runtime observation
-
-## 7. Delivery Checklist for the Styio Team
-
-The compiler team handoff is complete only when all of these are true:
-
-1. A released `styio` binary ships `--machine-info=json`.
-2. The machine-info payload contains the required fields from this spec.
-3. `tool = "styio"` is present.
-4. The payload advertises accurate `supported_contracts.compile_plan` versions.
-5. A released `styio` binary ships `--compile-plan <path>` for each advertised plan version.
-6. Compile-plan execution respects declared output roots.
-7. Machine-readable diagnostics remain available and stable.
-8. `./scripts/styio-interface-gate.py` passes against the released binary.
-
-## 8. Non-Goals
+## 7. Non-Goals
 
 This spec does not require:
 
@@ -268,7 +238,7 @@ This spec does not require:
 - defining remote package registry behavior
 - defining package-manager-side resolver policy
 
-## 9. Known Tradeoffs
+## 8. Known Tradeoffs
 
 - This spec is intentionally stricter than ad hoc CLI compatibility.
 - Requiring explicit machine contracts slows one-off local experimentation.

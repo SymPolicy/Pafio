@@ -2,11 +2,10 @@
 
 **Purpose:** Hold repository-local, client-side build, artifact, and delivery procedures.
 
-**Last updated:** 2026-08-01
+**Last updated:** 2026-12-14
 
 This directory owns reproducible source-tree and release validation for Pafio.
-It does not contain registry-server, hosted execution, worker, compiler
-distribution, or cloud operations.
+This directory covers neither compiler distribution nor service operations.
 
 Current operational entry:
 

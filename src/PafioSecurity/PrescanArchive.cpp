@@ -55,6 +55,12 @@ ArchivePrescanResult PrescanArchiveListing(
   std::string entry_path;
   while (std::getline(path_lines, entry_path))
   {
+    // Native Windows tar binaries emit CRLF listings; strip the carriage
+    // return before the member path is validated.
+    if (!entry_path.empty() && entry_path.back() == '\r')
+    {
+      entry_path.pop_back();
+    }
     const std::string original_entry_path = entry_path;
     while (!entry_path.empty() && (entry_path.back() == '/' || entry_path.back() == '\\'))
     {
@@ -96,6 +102,10 @@ ArchivePrescanResult PrescanArchiveListing(
   std::string verbose_line;
   while (std::getline(verbose_lines, verbose_line))
   {
+    if (!verbose_line.empty() && verbose_line.back() == '\r')
+    {
+      verbose_line.pop_back();
+    }
     if (verbose_line.empty())
     {
       continue;

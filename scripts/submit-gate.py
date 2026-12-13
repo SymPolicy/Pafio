@@ -19,13 +19,7 @@ NATIVE_CHECK = ROOT / "scripts" / "native-check.sh"
 EXTRACTABILITY_CHECK = ROOT / "scripts" / "extractability-check.sh"
 PERF_GATE = ROOT / "scripts" / "perf-gate.py"
 DELIVERY_GATE = ROOT / "scripts" / "delivery-gate.py"
-STYIO_INTERFACE_GATE = ROOT / "scripts" / "styio-interface-gate.py"
-ECOSYSTEM_CLI_DOC_GATE = ROOT / "scripts" / "ecosystem-cli-doc-gate.py"
-DEFAULT_FEATURE_CONFIG = ROOT / "scripts" / "submit-gate.features.json"
-DEFAULT_FEATURE_FLAGS = {
-    "enable_release_profile": False,
-    "enable_styio_compatibility": False,
-}
+CLI_DOC_GATE = ROOT / "scripts" / "cli-doc-gate.py"
 
 
 @dataclass(frozen=True)
@@ -66,42 +60,6 @@ def run_step(step: Step) -> dict:
     }
 
 
-def load_feature_flags(config_path: pathlib.Path) -> tuple[dict[str, bool], list[str]]:
-    warnings: list[str] = []
-    flags = dict(DEFAULT_FEATURE_FLAGS)
-    if not config_path.exists():
-        warnings.append(
-            f"feature config not found ({config_path}); release and Styio compatibility features are disabled by default"
-        )
-        return flags, warnings
-
-    try:
-        payload = json.loads(config_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        warnings.append(
-            f"feature config is invalid JSON ({config_path}); release and Styio compatibility features remain disabled"
-        )
-        return flags, warnings
-    if not isinstance(payload, dict):
-        warnings.append(
-            f"feature config must be a JSON object ({config_path}); release and Styio compatibility features remain disabled"
-        )
-        return flags, warnings
-
-    for key, default_value in DEFAULT_FEATURE_FLAGS.items():
-        if key not in payload:
-            warnings.append(f"feature flag '{key}' is missing in {config_path}; keeping default={default_value}")
-            continue
-        value = payload[key]
-        if not isinstance(value, bool):
-            warnings.append(
-                f"feature flag '{key}' in {config_path} must be boolean; keeping default={default_value}"
-            )
-            continue
-        flags[key] = value
-    return flags, warnings
-
-
 def gate_steps(profile: str) -> list[Step]:
     steps = [
         Step(
@@ -116,8 +74,8 @@ def gate_steps(profile: str) -> list[Step]:
         ),
         Step("quality_docs_governance", [sys.executable, str(DOCS_AUDIT)], ROOT),
         Step(
-            "quality_ecosystem_cli_docs",
-            [sys.executable, str(ECOSYSTEM_CLI_DOC_GATE), "--json"],
+            "quality_cli_docs",
+            [sys.executable, str(CLI_DOC_GATE), "--json"],
             ROOT,
         ),
         Step("regression_native_check", [str(NATIVE_CHECK)], ROOT),
@@ -131,13 +89,6 @@ def gate_steps(profile: str) -> list[Step]:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="submit-gate.py")
     parser.add_argument("--profile", choices=["pre-push", "ci", "release"], default="pre-push")
-    parser.add_argument("--styio-bin", help="optional styio binary for release compatibility checks")
-    parser.add_argument(
-        "--feature-config",
-        type=pathlib.Path,
-        default=DEFAULT_FEATURE_CONFIG,
-        help="feature-flag JSON for release and Styio compatibility gates",
-    )
     parser.add_argument("--json", action="store_true", help="emit machine-readable summary")
     return parser
 
@@ -145,30 +96,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    feature_flags, warnings = load_feature_flags(args.feature_config.resolve())
     steps = gate_steps(args.profile)
-
-    if args.profile == "release" and not feature_flags["enable_release_profile"]:
-        warnings.append("release profile extra checks are disabled by feature flags")
-    elif args.profile == "release":
-        if args.styio_bin and feature_flags["enable_styio_compatibility"]:
-            steps.append(
-                Step(
-                    "styio_compatibility",
-                    [sys.executable, str(STYIO_INTERFACE_GATE), "--styio-bin", args.styio_bin, "--json"],
-                    ROOT,
-                )
-            )
-        elif args.styio_bin and not feature_flags["enable_styio_compatibility"]:
-            warnings.append(
-                "styio compatibility check requested but disabled by feature flags; skipping styio_compatibility"
-            )
-        elif not args.styio_bin:
-            warnings.append("release profile did not provide --styio-bin; skipping styio_compatibility")
-
-    elif args.styio_bin:
-        warnings.append("--styio-bin is ignored unless --profile release is used")
-
     results: list[dict] = []
     for step in steps:
         result = run_step(step)
@@ -182,9 +110,7 @@ def main(argv: list[str] | None = None) -> int:
         "ok": ok,
         "profile": args.profile,
         "returncode": returncode,
-        "feature_config": str(args.feature_config.resolve()),
-        "feature_flags": feature_flags,
-        "warnings": warnings,
+        "warnings": [],
         "steps": results,
     }
 
@@ -202,8 +128,6 @@ def main(argv: list[str] | None = None) -> int:
                 sys.stderr.write(result["stderr"])
                 if not result["stderr"].endswith("\n"):
                     sys.stderr.write("\n")
-        for warning in warnings:
-            sys.stdout.write(f"[WARN] {warning}\n")
         sys.stdout.write(f"submit gate {'passed' if ok else 'failed'} for profile={args.profile}\n")
     return returncode
 

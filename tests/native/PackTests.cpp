@@ -1,5 +1,6 @@
 #include "PafioCLI/CLI.hpp"
 #include "PafioCore/Errors.hpp"
+#include "PafioCore/ToolPaths.hpp"
 #include "PafioPack/Pack.hpp"
 
 #include <array>
@@ -34,7 +35,8 @@ namespace
 
 std::vector<std::string> ListTarEntries(const fs::path &archive_path)
 {
-  const ChildProcessResult result = RunChildProcess("tar", {"-tf", archive_path.string()});
+  const ChildProcessResult result = RunChildProcess(
+    pafio::ResolvedTarPath(), pafio::TarLocalFileArgs({"-tf", archive_path.string()}));
   EXPECT_EQ(result.exit_code, 0) << result.stderr_text;
 
   std::vector<std::string> entries;
@@ -51,7 +53,8 @@ std::vector<std::string> ListTarEntries(const fs::path &archive_path)
 
 std::string ReadTarFile(const fs::path &archive_path, const std::string &member)
 {
-  const ChildProcessResult result = RunChildProcess("tar", {"-xOf", archive_path.string(), member});
+  const ChildProcessResult result = RunChildProcess(
+    pafio::ResolvedTarPath(), pafio::TarLocalFileArgs({"-xOf", archive_path.string(), member}));
   EXPECT_EQ(result.exit_code, 0) << result.stderr_text;
   return result.stdout_text;
 }

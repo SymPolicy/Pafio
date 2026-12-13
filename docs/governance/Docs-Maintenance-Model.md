@@ -2,7 +2,7 @@
 
 **Purpose:** Assign one documentation owner to every active Pafio knowledge class.
 
-**Last updated:** 2026-10-15
+**Last updated:** 2026-12-14
 
 ## Owner Map
 
@@ -16,8 +16,8 @@
 - `operations/`: repository-local artifact and delivery procedures
 - `teams/`: review routing
 
-Styio and Styio Platform contracts are linked from their owning repositories;
-Pafio does not keep a second service or compiler specification.
+Describe integrations through the interfaces Pafio uses, not through service
+or compiler implementation details.
 
 ## Update Rule
 

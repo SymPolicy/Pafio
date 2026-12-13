@@ -71,10 +71,8 @@ implementation without changing the v1 field schema.
 - Paths in concrete plans are expected to be absolute and ephemeral.
 - Decision (2026-10): the `outputs.build_root` ownership correction stayed
   inside `v1` because the shared-root behavior never shipped to a published
-  consumer. This repository's interface gate covers the new layout; the Vityo
-  consumer was source-reviewed using returned `plan.*` paths, and its
-  executable validation is the milestone's external join, not proven by this
-  repository. Any consumer built against the unpublished shared-root
+  consumer. Pafio tests its generated `plan.*` paths and isolation between
+  concurrent invocations. Any consumer built against the unpublished shared-root
   assumption must adopt the returned `plan.*` paths and retain prior artifacts
   before upgrading. If a published consumer is discovered later, this change
   moves to `v2`.

@@ -101,7 +101,7 @@ SeedVerifiedRegistryCache(
   fs::create_directories(checkout_root);
   const ChildProcessResult extracted = RunChildProcess(
     pafio::ResolvedTarPath(),
-    {"-xf", packed.archive_path.string(), "-C", checkout_root.string()}
+    pafio::TarLocalFileArgs({"-xf", packed.archive_path.string(), "-C", checkout_root.string()})
   );
   if (extracted.exit_code != 0) {
     throw std::runtime_error(
@@ -252,8 +252,9 @@ TEST(LockGenerationTests, GeneratesWorkspaceAndPathGraph) {
     "path = \"src/lib.styio\"\n"
   );
 
-  const auto generated = pafio::ResolveSingleVersionLockfile(root / "pafio.toml");
+  const auto generated = pafio::ResolveSingleVersionGraph(root / "pafio.toml");
 
+  EXPECT_EQ(generated.parsed_manifest_count, 4U);
   ASSERT_EQ(generated.lockfile.packages.size(), 3U);
   EXPECT_EQ(
     pafio::SerializeLockfileCanonical(generated.lockfile),
@@ -282,6 +283,13 @@ TEST(LockGenerationTests, GeneratesWorkspaceAndPathGraph) {
       "dependencies = []\n"
     )
   );
+  const auto util = root / "packages/util/pafio.toml";
+  auto updated = ReadFile(util);
+  updated.replace(updated.find("0.2.0"), 5, "0.2.1");
+  WriteFile(util, updated);
+  const auto next = pafio::ResolveSingleVersionGraph(root / "pafio.toml");
+  EXPECT_EQ(next.parsed_manifest_count, 4U);
+  EXPECT_NE(pafio::SerializeLockfileCanonical(next.lockfile).find("util@0.2.1"), std::string::npos);
 }
 
 TEST(ResolverTests, ResolvesPinnedGitWorkspaceAndTransitivePathDependencies) {

@@ -1,0 +1,11 @@
+# Copy to $PAFIO_HOME/config.toml, or set PAFIO_CONFIG to its path.
+[process]
+max_stdout_bytes = 1048576
+max_stderr_bytes = 1048576
+
+[network]
+connect_timeout_seconds = 10
+
+[registry]
+metadata_max_bytes = 16777216
+artifact_max_bytes = 536870912

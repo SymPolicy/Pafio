@@ -42,8 +42,6 @@ using json = nlohmann::json;
 namespace
 {
 
-constexpr size_t kRegistryMetadataMaxBytes = 16U * 1024U * 1024U;
-constexpr uintmax_t kRegistryArtifactMaxBytes = 512ULL * 1024ULL * 1024ULL;
 
 enum class RegistryRemoteObjectKind
 {
@@ -316,22 +314,18 @@ IsAllowedRegistryMediaType(const std::string &media_type, const RegistryRemoteOb
 }
 
 std::vector<std::string>
-CurlReadPolicyArgs(const size_t max_bytes, const RegistryRemoteObjectKind object_kind) {
-  std::vector<std::string> args{
+CurlReadPolicyArgs(const size_t max_bytes) {
+  // A connected registry read runs to completion: no fixed transfer deadline
+  // and no low-speed abort. The connect bound still keeps a dead endpoint from
+  // consuming the read, --max-filesize bounds the object, and integrity is
+  // checked against signed metadata after the body lands. Client shutdown and
+  // explicit transport failure remain the only ways the transfer stops.
+  return {
     "--connect-timeout",
-    "10",
-    "--speed-time",
-    "10",
-    "--speed-limit",
-    "1024",
+    std::to_string(pafio::OperationConfig().connect_timeout_seconds),
     "--max-filesize",
     std::to_string(max_bytes),
   };
-  if (object_kind != RegistryRemoteObjectKind::kArtifact) {
-    args.push_back("--max-time");
-    args.push_back("30");
-  }
-  return args;
 }
 
 void
@@ -360,7 +354,7 @@ FetchUrlToFile(
       args.push_back("-L");
     }
     const std::vector<std::string> policy_args =
-      CurlReadPolicyArgs(static_cast<size_t>(max_bytes), object_kind);
+      CurlReadPolicyArgs(static_cast<size_t>(max_bytes));
     args.insert(args.end(), policy_args.begin(), policy_args.end());
     for (const std::string &header : request_headers) {
       args.push_back("-H");
@@ -373,9 +367,7 @@ FetchUrlToFile(
       .program = pafio::ResolvedCurlPath(),
       .args = args,
       .search_path = false,
-      .timeout = object_kind == RegistryRemoteObjectKind::kArtifact
-        ? std::nullopt
-        : std::optional<std::chrono::milliseconds>{pafio::kExternalProcessStepTimeout},
+      .timeout = std::nullopt,
       .error_context = "registry process",
     });
     if (result.exit_code != 0) {
@@ -414,9 +406,33 @@ JoinUrl(const std::string &root, const std::string &relative_path) {
   return pafio::NormalizeRegistryRoot(root) + "/" + NormalizeRelativeRegistryPath(relative_path, "registry object path").generic_string();
 }
 
+bool
+PathStaysBeneathRoot(const fs::path &root, const fs::path &candidate) {
+  auto candidate_part = candidate.begin();
+  for (auto root_part = root.begin(); root_part != root.end(); ++root_part, ++candidate_part) {
+    if (candidate_part == candidate.end() || *candidate_part != *root_part) {
+      return false;
+    }
+  }
+  return true;
+}
+
 fs::path
 RegistryObjectCachePath(const fs::path &pafio_home, const std::string &registry_root, const std::string &relative_path) {
-  return pafio::RegistryIndexCacheRoot(pafio_home) / pafio::Sha256Text(registry_root) / NormalizeRelativeRegistryPath(relative_path, "registry cache object path");
+  const fs::path cache_root = pafio::RegistryIndexCacheRoot(pafio_home).lexically_normal();
+  const fs::path candidate =
+    (cache_root / pafio::Sha256Text(registry_root) /
+     NormalizeRelativeRegistryPath(relative_path, "registry cache object path"))
+      .lexically_normal();
+  // The registry controls the relative path, so the join is proven to stay
+  // beneath the index cache root before any file is created or written; a
+  // drive-qualified or escaping component must not redirect the download.
+  if (!PathStaysBeneathRoot(cache_root, candidate)) {
+    throw pafio::CacheError(
+      "registry cache object path escapes the index cache root: " + relative_path
+    );
+  }
+  return candidate;
 }
 
 fs::path
@@ -430,7 +446,7 @@ CheckoutPath(const fs::path &pafio_home, const std::string &package_name, const 
   return pafio::RegistryCheckoutRoot(pafio_home) / package_namespace / short_name / version / sha256;
 }
 
-std::string
+const std::string &
 LoadRegistryObjectText(
   const fs::path &pafio_home,
   const std::string &registry_root,
@@ -454,16 +470,6 @@ LoadRegistryObjectText(
     if (!IsHttpRegistry(registry_root)) {
       throw pafio::FetchError("registry root must use file://, http://, or https://: " + registry_root);
     }
-    // Online objects are immutable within one CLI run; dedupe across package
-    // materializations so each metadata object costs one GET per process.
-    static std::map<std::string, std::string> online_object_cache;
-    const std::string online_key = registry_root + '\x1f' + session_key;
-    if (!offline) {
-      if (const auto hit = online_object_cache.find(online_key); hit != online_object_cache.end()) {
-        session_objects.emplace(session_key, hit->second);
-        return hit->second;
-      }
-    }
     const fs::path cache_path = RegistryObjectCachePath(pafio_home, registry_root, session_key);
     if (offline) {
       if (!fs::exists(cache_path)) {
@@ -476,15 +482,13 @@ LoadRegistryObjectText(
         JoinUrl(registry_root, session_key),
         cache_path,
         request_headers,
-        kRegistryMetadataMaxBytes,
+        pafio::OperationConfig().metadata_max_bytes,
         RegistryRemoteObjectKind::kMetadata
       );
       text = ReadTextFile(cache_path, "cached " + context);
-      online_object_cache.emplace(online_key, text);
     }
   }
-  session_objects.emplace(session_key, text);
-  return text;
+  return session_objects.emplace(session_key, std::move(text)).first->second;
 }
 
 RegistryConfig
@@ -615,9 +619,9 @@ void
 ValidateTarListingPaths(const fs::path &blob_cache_path) {
   const pafio::ProcessResult path_listing = pafio::RunProcess<pafio::CacheError>({
     .program = pafio::ResolvedTarPath(),
-    .args = {"-tf", pafio::ProcessPathString(blob_cache_path)},
+    .args = pafio::TarLocalFileArgs({"-tf", pafio::ProcessPathString(blob_cache_path)}),
     .search_path = false,
-    .timeout = pafio::kExternalProcessStepTimeout,
+    .timeout = std::nullopt,
     .max_stdout_bytes = pafio::kArchiveListingMaxBytes,
     .error_context = "registry process",
   });
@@ -628,9 +632,9 @@ ValidateTarListingPaths(const fs::path &blob_cache_path) {
   }
   const pafio::ProcessResult verbose_listing = pafio::RunProcess<pafio::CacheError>({
     .program = pafio::ResolvedTarPath(),
-    .args = {"-tvf", pafio::ProcessPathString(blob_cache_path)},
+    .args = pafio::TarLocalFileArgs({"-tvf", pafio::ProcessPathString(blob_cache_path)}),
     .search_path = false,
-    .timeout = pafio::kExternalProcessStepTimeout,
+    .timeout = std::nullopt,
     .max_stdout_bytes = pafio::kArchiveListingMaxBytes,
     .error_context = "registry process",
   });
@@ -868,7 +872,7 @@ CommitRegistryEntry(
           JoinUrl(registry_root, artifact_relative.generic_string()),
           blob_staging,
           request_headers,
-          kRegistryArtifactMaxBytes,
+          pafio::OperationConfig().artifact_max_bytes,
           RegistryRemoteObjectKind::kArtifact
         );
       }
@@ -919,16 +923,15 @@ CommitRegistryEntry(
     fs::create_directories(checkout_staging);
     const pafio::ProcessResult extract = pafio::RunProcess<pafio::CacheError>({
       .program = pafio::ResolvedTarPath(),
-      .args = {
+      .args = pafio::TarLocalFileArgs({
         "--no-same-owner",
         "--no-same-permissions",
         "-xf",
         pafio::ProcessPathString(blob_path),
-        "-C",
-        pafio::ProcessPathString(checkout_staging),
-      },
+      }),
+      .working_directory = checkout_staging,
       .search_path = false,
-      .timeout = pafio::kExternalProcessStepTimeout,
+      .timeout = std::nullopt,
       .error_context = "registry process",
     });
     if (extract.exit_code != 0) {
@@ -969,7 +972,7 @@ namespace pafio
 {
 
 RegistryMaterializationResult
-MaterializeRegistryPackage(
+RegistryMaterializationSession::Materialize(
   const std::string &registry_root,
   const std::string &package_name,
   const std::string &version,
@@ -1035,13 +1038,16 @@ MaterializeRegistryPackage(
     }
   }
 
-  std::map<std::string, std::string> tuf_objects;
+  std::map<std::string, std::string> local_objects;
+  auto &tuf_objects = !offline && IsHttpRegistry(security.registry_root)
+    ? online_objects_[{pafio_home, security.registry_root, security.request_headers}]
+    : local_objects;
   const RegistryConfig config = LoadConfig(pafio_home, security.registry_root, security.request_headers, offline, tuf_objects);
   const std::string targets_relative = config.targets_prefix + package_namespace + ".json";
 
   const auto load_object = [&](const std::string &relative_path, const std::string &context)
   {
-    tuf_objects[NormalizeRelativeRegistryPath(relative_path, context).generic_string()] = LoadRegistryObjectText(
+    LoadRegistryObjectText(
       pafio_home,
       security.registry_root,
       security.request_headers,
@@ -1051,7 +1057,6 @@ MaterializeRegistryPackage(
       tuf_objects
     );
   };
-  load_object("config.json", "registry v2 config");
   load_object("trust/root.json", "registry v2 root metadata");
   load_object("trust/timestamp.json", "registry v2 timestamp metadata");
   load_object("trust/snapshot.json", "registry v2 snapshot metadata");
@@ -1131,6 +1136,18 @@ MaterializeRegistryPackage(
     .sha256 = entry.sha256,
     .snapshot_root = snapshot_root,
   };
+}
+
+RegistryMaterializationResult
+MaterializeRegistryPackage(
+  const std::string &registry_root,
+  const std::string &package_name,
+  const std::string &version,
+  const bool offline,
+  const std::optional<std::string> &locked_sha256
+) {
+  return RegistryMaterializationSession{}.Materialize(
+    registry_root, package_name, version, offline, locked_sha256);
 }
 
 }  // namespace pafio

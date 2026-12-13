@@ -2,7 +2,7 @@
 
 **Purpose:** Define the public process and machine-contract boundary Pafio uses to invoke Styio.
 
-**Last updated:** 2026-09-05
+**Last updated:** 2026-12-14
 
 Styio owns the language, parser, analyzer, compiler, diagnostics, receipts, and
 runtime events. Pafio treats Styio as an external executable and never imports
@@ -55,5 +55,4 @@ fields the caller set, and Styio owns every default, the validation, the JSONL
 artifact under the receipt-named output stem, and the receipt entry that names it.
 Ordinary workflows never send either field.
 
-Contract changes must be implemented and tested by Styio first, then consumed
-by Pafio through a cross-repository interoperability fixture.
+Pafio tests the plan it produces and its own handling of subprocess results.

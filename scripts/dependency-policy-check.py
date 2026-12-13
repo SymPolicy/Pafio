@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail-closed license and dependency boundary check.
 
-Verifies the surfaces the retired centralized audit covered locally:
+Checks the repository's dependency evidence:
 
 - the required license and dependency-evidence files exist and carry the
   declared Apache-2.0 boundary;

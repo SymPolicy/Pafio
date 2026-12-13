@@ -15,7 +15,7 @@ Unified delivery floor:
 Push or branch-delivery floor:
 
 ```bash
-./scripts/delivery-gate.sh --mode push --base origin/main
+./scripts/delivery-gate.sh --mode push --base origin/nightly
 ```
 
 Docs/process-only delivery:
@@ -35,6 +35,8 @@ Docs/process-only delivery:
 diff when unstaged worktree changes or PR-range changes exist. Low-level
 `staged`, `checkpoint`, and `push` modes are retained for hooks and targeted
 debugging, but the delivery-facing command is the no-argument entrypoint.
+Use a local base ref or the branch's configured tracking ref. If neither is
+available, supply `--base` explicitly. The gate does not fetch a parent project.
 
 ## Credential Scan Coverage
 

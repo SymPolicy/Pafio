@@ -2,12 +2,13 @@
 
 **Purpose:** Route Pafio changes across core, registry, compiler-contract, and delivery owners.
 
-**Last updated:** 2026-09-08
+**Last updated:** 2026-12-14
 
 ## Mission
 
-Keep every closure inside one Pafio product boundary and coordinate external
-owners through published machine contracts.
+One maintainer defines the rules for these projects. The labels below identify
+areas of responsibility and the contracts to check, not separate maintainers
+or independent approval bodies.
 
 ## Module Map
 
@@ -15,8 +16,6 @@ owners through published machine contracts.
 Core / Workflow -> Styio / Contracts
 Core / Workflow -> Registry / Publish
 Docs / Delivery -> all Pafio owners
-Styio / Contracts -> Styio
-Registry / Publish -> Styio Platform
 ```
 
 ## Ownership Table
@@ -30,21 +29,17 @@ Registry / Publish -> Styio Platform
 
 ## Review Matrix
 
-Public commands and metadata require Core and Docs review. Compile-plan changes
-require Core and Styio review. Registry route or request changes require
-Registry and Platform review. Cross-owner changes require fixed revisions.
+Review Pafio's public commands against its CLI contract, compile-plan changes
+against its producer schema, and registry requests against its client contract.
 
 ## Escalation Rules
 
-Implementation conflicts escalate to the CLI contract or accepted ADR. Service
-behavior escalates to Platform. Compiler behavior escalates to Styio. No owner
-conflict is resolved by copying the foreign implementation into Pafio.
+Resolve implementation conflicts using the Pafio CLI contract or accepted ADRs.
+Service and compiler internals are not part of Pafio acceptance.
 
-These review routes do not require a new user confirmation for ordinary work
-already authorized by the current request. First inspect the owning contracts
-and existing decisions; prepare a concrete proposal for any unresolved owner
-decision. Preserve the required owner review and approval, pause only its
-dependent change or cutover, and continue independent authorized work.
+Use the existing contracts and decisions for ordinary authorized work.
+Refer unresolved changes in direction to the maintainer before implementing
+them. Keep applicable gates in force and continue independent authorized work.
 
 ## Checkpoint Policy
 
@@ -57,9 +52,8 @@ the objective, a published contract, or the risk boundary.
 
 ## Release / Cutover Gates
 
-Pafio, Styio, Platform, Vityo, site, audit, and aggregate revisions are pinned
-before the coordinated nightly cutover. Any failed owner contract blocks the
-cutover without introducing compatibility code.
+Use the repository's own delivery checks for the exact Pafio revision.
+Record platform-specific release evidence separately.
 
 ## Handoff / Recovery
 

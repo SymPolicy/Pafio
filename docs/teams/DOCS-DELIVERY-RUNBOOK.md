@@ -2,7 +2,7 @@
 
 **Purpose:** Keep Pafio product contracts, generated indexes, planning state, and delivery evidence aligned.
 
-**Last updated:** 2026-10-23
+**Last updated:** 2026-12-14
 
 ## Mission
 
@@ -14,7 +14,7 @@ the Better Plan workspace, and release evidence.
 1. Repository README and policy documents.
 2. `docs/` collections and generated indexes.
 3. Documentation, lifecycle, audit, hygiene, and delivery gates.
-4. Public handoff documentation after executable owner contracts pass.
+4. Public documentation aligned with verified Pafio behavior.
 
 ## Daily Workflow
 
@@ -27,15 +27,12 @@ the Better Plan workspace, and release evidence.
    this runbook. Routine authorized maintenance does not require creating a Plan.
 5. Regenerate indexes after the docs tree changes.
 6. Keep the public Pafio command inventory aligned with executable help.
-7. Publish no site or release wording before the fixed-revision product matrix passes.
+7. Base release wording on checks for the exact Pafio revision.
 8. Remove superseded owner documents during a clean break; do not retain legacy
    names, compatibility notes, or permanent migration gates as active policy.
-9. Keep post-commit instructions on public executable gates and repository-
-   relative placeholders; never publish private machine paths or removed
-   sibling-repository script entrypoints.
-10. When the fixed-revision product matrix passes, close the Better Plan and gap
-   ledger together. Keep branch promotion as an explicit maintainer handoff
-   unless repository promotion is separately authorized.
+9. Use repository-relative placeholders and public Pafio entrypoints.
+10. Record the actual Pafio checks before closing a delivery. Branch promotion
+    requires explicit authorization.
 11. Name the exact platform and source revision in release wording. Treat Linux,
     macOS, and Windows artifacts as independent publications; never infer one
     platform's readiness from another platform's gate or from shared `nightly`
@@ -46,13 +43,9 @@ the Better Plan workspace, and release evidence.
     its short-form regression test.
 14. Route current programme requirements and acceptance through `docs/plans/`;
     retain independent historical workspaces in `docs/plan/`. Handoffs distinguish
-    commands actually run, valid reused evidence and host check results. An
-    upstream observation failure cannot be waived by ordinary workflow passes.
-15. Run the ecosystem CLI documentation gate without `--require-workspace`
-    from `docs-gate.sh` and `submit-gate.py`: a missing sibling workspace is
-    reported as a skip rather than a failure, because the gate's fixed-revision
-    workspace contract still names downstream checkouts that are not provisioned
-    on every host. `team-docs-gate.py` also classifies workflow files such as
+    commands actually run, valid reused evidence and host check results.
+15. `docs-gate.sh` and `submit-gate.py` run `scripts/cli-doc-gate.py`.
+    `team-docs-gate.py` also classifies workflow files such as
     `.github/workflows/audit.yml` under the owning team rules; that workflow
     sources its trusted range scanner from the `nightly` integration trunk for
     push events and from the pull-request base for review events.
@@ -96,9 +89,8 @@ must pass the existing structural, binary and hygiene checks.
 ## Cross-Team Dependencies
 
 1. Core / Workflow reviews terminal and local workflow behavior.
-2. Registry / Publish reviews client-versus-Platform ownership.
-3. Styio / Contracts reviews compiler and machine-contract handoffs.
-4. Platform and Vityo owners review their own adapters before public documentation.
+2. Registry / Publish reviews public client behavior.
+3. Styio / Contracts reviews Pafio's compile-plan output.
 
 ## Handoff / Recovery
 

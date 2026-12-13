@@ -15,15 +15,15 @@ For fresh-machine bootstrap and the common build/test flow, start with [../docs/
 - team runbook maintenance gate
 - repository-local exact-match secret scan
 - policy check (CI authority, authorization defaults, transport, container runtime, release artifacts)
-- dependency policy check- checkpoint health gate
+- dependency policy check
+- checkpoint health gate
 - delivery gate
 - native configure/build/test entrypoint
 - Debian 13 trixie dev and CI environment bootstrap with the shared LLVM 18.1.x, CMake/CTest 3.31.6, and Python 3.13.5 baseline
 - extractability self-check
 - contract fixture validation
-- published-binary compiler handoff and interface acceptance gate
+- Pafio CLI documentation checks
 - copy subtree into an external standalone repository target
-- published external compiler handshake checks
 
 ## Security Rule
 

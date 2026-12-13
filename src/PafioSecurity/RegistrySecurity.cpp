@@ -176,11 +176,11 @@ ResolvePublicDefaultReadAccess(
 }
 
 SecurityHandlerResult
-NormalizeWriteRegistryRoot(
+SetWriteRegistryEndpoint(
   const pafio::RegistryWriteSecurityRequest &request,
   pafio::RegistryWriteSecurityDecision &decision
 ) {
-  decision.registry_root = pafio::NormalizeRegistryRoot(request.registry_root);
+  decision.registry_root = request.registry_root;
   return SecurityHandlerResult::kContinue;
 }
 
@@ -190,7 +190,16 @@ ValidateWriteRegistryRootScheme(
   pafio::RegistryWriteSecurityDecision &decision
 ) {
   if (!IsHttpRegistryRoot(decision.registry_root)) {
-    throw pafio::PublishError("remote registry publish requires an https:// registry root: " + request.registry_root);
+    throw pafio::PublishError("remote registry publish requires an https:// endpoint");
+  }
+  const std::string &endpoint = decision.registry_root;
+  const std::size_t authority_start = endpoint.find("://") + 3;
+  if (authority_start == endpoint.size() || endpoint[authority_start] == '/' ||
+      endpoint.find_first_of("?#\\\\") != std::string::npos ||
+      std::any_of(endpoint.begin(), endpoint.end(), [](unsigned char ch) {
+        return ch <= 32 || ch == 127;
+      })) {
+    throw pafio::PublishError("registry publish endpoint must have a host and must not contain a query or fragment");
   }
   if (pafio::UrlHasUserinfo(decision.registry_root)) {
     throw pafio::PublishError(
@@ -231,7 +240,7 @@ const std::array<ReadSecurityHandler, 3> kDefaultReadSecurityHandlers = {
 };
 
 const std::array<WriteSecurityHandler, 3> kDefaultWriteSecurityHandlers = {
-  NormalizeWriteRegistryRoot,
+  SetWriteRegistryEndpoint,
   ValidateWriteRegistryRootScheme,
   ResolvePublicDefaultWriteAccess,
 };
@@ -338,12 +347,22 @@ NormalizeRegistryObjectPath(const std::string &relative_path, const std::string 
     }
   }
   const fs::path path(relative_path);
-  if (path.is_absolute()) {
+  // Rooted and drive-qualified paths are both refused. is_absolute catches
+  // "/x" and "C:/x" on Windows; has_root_name additionally catches the
+  // drive-relative "C:x" form, which std::filesystem reports as relative yet
+  // would replace the destination root when joined on a different drive.
+  if (path.is_absolute() || path.has_root_name()) {
     throw FetchError(context + " must be relative: " + relative_path);
   }
   for (const std::string &part : SplitPosixPath(relative_path)) {
     if (part.empty() || part == "." || part == "..") {
       throw FetchError(context + " must be a canonical POSIX-relative path inside the registry root: " + relative_path);
+    }
+    // Portable segments only: ':' is never valid inside a Windows path
+    // segment, so rejecting it also defeats the "C:" drive prefix on
+    // platforms whose parser does not recognize a root name.
+    if (part.find(':') != std::string::npos) {
+      throw FetchError(context + " must use portable path segments: " + relative_path);
     }
   }
   const fs::path normalized = path.lexically_normal();

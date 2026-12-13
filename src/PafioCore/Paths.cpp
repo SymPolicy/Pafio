@@ -3,6 +3,7 @@
 #include "PafioCore/Errors.hpp"
 
 #include <cstdlib>
+#include <string>
 
 #if !defined(_WIN32)
 #include <pwd.h>
@@ -37,6 +38,26 @@ fs::path ProjectVendorRootForManifest(const fs::path &manifest_path)
 
 std::optional<fs::path> ResolveOptionalPafioHome()
 {
+#if defined(_WIN32)
+  if (const wchar_t *explicit_home = _wgetenv(L"PAFIO_HOME"); explicit_home && *explicit_home)
+  {
+    return CanonicalAbsolutePath(explicit_home);
+  }
+  if (const wchar_t *home = _wgetenv(L"HOME"); home && *home)
+  {
+    return CanonicalAbsolutePath(fs::path(home) / ".pafio");
+  }
+  if (const wchar_t *profile = _wgetenv(L"USERPROFILE"); profile && *profile)
+  {
+    return CanonicalAbsolutePath(fs::path(profile) / ".pafio");
+  }
+  const wchar_t *drive = _wgetenv(L"HOMEDRIVE");
+  const wchar_t *path = _wgetenv(L"HOMEPATH");
+  if (drive && *drive && path && *path)
+  {
+    return CanonicalAbsolutePath(fs::path(std::wstring(drive) + path) / ".pafio");
+  }
+#else
   if (const char *explicit_home = std::getenv("PAFIO_HOME"); explicit_home != nullptr && explicit_home[0] != '\0')
   {
     return CanonicalAbsolutePath(explicit_home);
@@ -45,7 +66,6 @@ std::optional<fs::path> ResolveOptionalPafioHome()
   {
     return CanonicalAbsolutePath(fs::path(home) / ".pafio");
   }
-#if !defined(_WIN32)
   const struct passwd *entry = ::getpwuid(::getuid());
   if (entry != nullptr && entry->pw_dir != nullptr && entry->pw_dir[0] != '\0')
   {
@@ -60,7 +80,7 @@ fs::path ResolvePafioHome()
   const std::optional<fs::path> pafio_home = ResolveOptionalPafioHome();
   if (!pafio_home.has_value())
   {
-    throw CacheError("unable to resolve PAFIO_HOME: set PAFIO_HOME or HOME");
+    throw CacheError("unable to resolve PAFIO_HOME: set PAFIO_HOME");
   }
   return *pafio_home;
 }

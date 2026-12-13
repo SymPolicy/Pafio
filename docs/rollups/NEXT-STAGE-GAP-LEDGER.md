@@ -2,16 +2,14 @@
 
 **Purpose:** Record the release handoff after product-boundary implementation.
 
-**Last updated:** 2026-08-01
+**Last updated:** 2026-12-14
 
 ## Release Handoff
 
-The fixed-commit Styio, Pafio, Platform, Vityo, site, audit, and
-aggregate-workspace acceptance matrix is complete. Promotion of the recorded
-revisions into the coordinated nightly window is an external maintainer
-operation, not an implementation gap in this plan.
+Base the handoff on Pafio checks for the selected revision. Historical plan
+records describe past work and are not release requirements.
 
-The coordinated `nightly` window promotes a shared source revision, not one
+Promotion to `nightly` advances a shared source revision, not one
 aggregate cross-platform binary release. Linux, macOS, and Windows artifacts
 are accepted and published independently. Windows publication remains a
 separate Windows-environment operation and is not a prerequisite for promoting

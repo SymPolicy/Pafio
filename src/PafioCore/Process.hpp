@@ -1,5 +1,7 @@
 #pragma once
 
+#include "PafioCore/RuntimeConfig.hpp"
+
 #include <filesystem>
 #include <chrono>
 #include <map>
@@ -44,15 +46,14 @@ struct ProcessRequest
   std::map<std::string, std::optional<std::string>> environment_overrides;
   bool clear_environment = false;
   std::optional<std::chrono::milliseconds> timeout;
-  size_t max_stdout_bytes = 1U << 20;
-  size_t max_stderr_bytes = 1U << 20;
+  size_t max_stdout_bytes = OperationConfig().max_stdout_bytes;
+  size_t max_stderr_bytes = OperationConfig().max_stderr_bytes;
   std::string stdin_text;
   bool terminate_process_group_on_timeout = true;
   std::string error_context = "child process";
 };
 
 inline constexpr std::chrono::milliseconds kExternalProcessProbeTimeout{std::chrono::seconds{30}};
-inline constexpr std::chrono::milliseconds kExternalProcessStepTimeout{std::chrono::minutes{10}};
 
 class ProcessFailure : public std::runtime_error
 {

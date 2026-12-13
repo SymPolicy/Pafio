@@ -2,7 +2,7 @@
 
 **Purpose:** Record that Pafio owns project workflow orchestration while Styio remains an external compiler.
 
-**Last updated:** 2026-07-30
+**Last updated:** 2026-12-14
 
 ## Status
 
@@ -28,5 +28,4 @@ cache, channel, or cloud-execution policy.
 ## Consequences
 
 All four compiler workflows share one deterministic sync path. Compiler identity is
-request-local rather than persisted Pafio state. Hosted execution remains a Styio
-Platform concern whose workers invoke the public `pafio build` command.
+request-local rather than persisted Pafio state.
