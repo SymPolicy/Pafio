@@ -48,6 +48,32 @@ The documentation gate validates Pafio-owned contracts without other checkouts:
 python3 scripts/ecosystem-cli-doc-gate.py
 ```
 
+For workspace checks, use an operator-managed POSIX Python environment
+outside the workspace and outside every checkout:
+
+```bash
+python3 -I scripts/ecosystem-cli-doc-gate.py --workspace-root <root> --require-workspace --json
+```
+
+The operator, not the workspace, supplies an approved `workspace.json` and
+its independently verified lowercase SHA-256 in `workspace.sha256` under
+`sys.prefix/share/pafio`. Use regular read-only files, no links, and keep
+the interpreter prefix and policy directories writable only by their owner.
+The digest binds the bytes; it does not establish who approved them.
+Do not derive a trust binding from a submitted workspace.
+
+Version 1 JSON has `version`, `expires` (UTC Unix seconds), `checkouts`
+(distinct directory names) and `groups` (lists of document requirements).
+Each requirement has a one-based `checkout`, a relative Markdown `path`
+and a nonempty `requires` list of literal text. The gate reads the actual
+documents, never a submitted verdict. Output refers to positions in the
+approved policy rather than echoing its contents.
+
+Invalid, missing or expired policy fails any workspace invocation. Missing
+checkouts fail required mode; without `--require-workspace` they cause an
+explicit skip. A complete workspace with missing or inconsistent documents
+fails either mode. A local-only result is not workspace acceptance.
+
 The commit message body should record the checks that were actually run.
 
 ## Final Regression

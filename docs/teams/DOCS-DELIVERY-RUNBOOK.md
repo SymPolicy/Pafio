@@ -2,7 +2,7 @@
 
 **Purpose:** Keep Pafio product contracts, generated indexes, planning state, and delivery evidence aligned.
 
-**Last updated:** 2026-12-11
+**Last updated:** 2026-12-13
 
 ## Mission
 
@@ -50,6 +50,8 @@ the Better Plan workspace, and release evidence.
 15. Run the Pafio documentation gate from `docs-gate.sh` and `submit-gate.py`.
     It checks Pafio-owned contracts without any sibling checkout. Keep
     downstream verification records out of public Pafio documentation.
+16. For workspace checks, follow [Post-Commit CI Checks](../specs/POST-COMMIT-CI-CHECKS.md).
+    Keep policy outside submitted checkouts. A skip is not acceptance.
 
 ## Change Classes
 

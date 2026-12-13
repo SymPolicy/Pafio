@@ -2,7 +2,7 @@
 
 **Purpose:** Route maintenance for Pafio manifests, dependency transactions, metadata, and local workflows.
 
-**Last updated:** 2026-12-11
+**Last updated:** 2026-12-13
 
 ## Mission
 
@@ -24,6 +24,8 @@ installation or external execution services.
    Remote publish sends one request to the explicit full endpoint.
 3. Keep metadata bounded to its seven v1 fields.
 4. Exercise the smallest relevant native filter before cross-repository tests.
+   Run `python3 tests/unit/test_ecosystem_cli_doc_gate.py` to check local
+   results and distinguish optional skips from required workspace failures.
 5. Exercise `new`, `build`, frozen rebuilds, and metadata with the supported
    compiler interface.
 6. Exercise registry graph resolution with a minimal verified cache fixture.
