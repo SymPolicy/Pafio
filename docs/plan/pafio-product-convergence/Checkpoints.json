@@ -35,7 +35,7 @@
     "platform": "any",
     "difficulty": "standard",
     "goal": "Make one validated product contract the sole Pafio planning and documentation source of truth.",
-    "description": "Scope: Closure: capability - one authoritative product and ownership contract across Better Plan, README, governance, and ADRs. Context: the dependency kernel was presented as the product while invalid roadmaps and obsolete service/toolchain contracts remained. Target: retain the kernel internally, retire stale plans and Pafio-owned server/console contracts, and validate one product model. Design Considerations: governance is normative, ADRs explain rationale, and Better Plan tracks execution. Design Value: implementation and ecosystem owners share one boundary. Constraints & Risks: preserve accepted security decisions and do not advertise unimplemented behavior.",
+    "description": "Scope: Closure: capability - one authoritative product and ownership contract across the delivery record, README, governance, and ADRs. Context: the dependency kernel was presented as the product while invalid roadmaps and obsolete service/toolchain contracts remained. Target: retain the kernel internally, retire stale plans and Pafio-owned server/console contracts, and validate one product model. Design Considerations: governance is normative, ADRs explain rationale, and the delivery record tracks execution. Design Value: implementation and ecosystem owners share one boundary. Constraints & Risks: preserve accepted security decisions and do not advertise unimplemented behavior.",
     "requirements": [
       "REQ-CONV-001"
     ],
@@ -100,7 +100,7 @@
     "acceptance_criteria": [
       {
         "checked": true,
-        "text": "Better Plan validation reports zero issues with one active convergence plan and the dependency kernel described as internal.",
+        "text": "Manifest validation reports zero issues with one active convergence plan and the dependency kernel described as internal.",
         "evidence_refs": [
           {
             "type": "command",
@@ -118,7 +118,7 @@
       },
       {
         "checked": true,
-        "text": "README, ADR, CLI, and manifest contracts agree on the accepted boundary and exclude managed compiler, cloud, hosted server, and console ownership.",
+        "text": "README, ADR, CLI, and manifest contracts agree on the package manager boundary and exclude compiler management and unrelated services.",
         "evidence_refs": [
           {
             "type": "command",
@@ -178,7 +178,7 @@
     "platform": "any",
     "difficulty": "critical",
     "goal": "Deliver Pafio's package lifecycle and local project workflows through one external Styio handoff.",
-    "description": "Scope: Closure: capability - new/init, dependency sync, metadata, check/build/run/test, vendor, pack, and publish. Context: the trusted kernel exists but the CLI mixes managed compiler, cloud, server, and graph commands. Target: crop the surface, add metadata v1, auto-sync workflows, discover external Styio, narrow doctor, and remove non-owned implementation. Design Considerations: reuse one sync result and keep workflow JSON narrow. Design Value: one Cargo/CMake-style terminal entry. Constraints & Risks: preserve deterministic security behavior and run focused tests only.",
+    "description": "Scope: Closure: capability - new/init, dependency sync, metadata, check/build/run/test, vendor, pack, and publish. Context: the existing CLI included functionality outside the dependency kernel. Target: crop the surface, add metadata v1, auto-sync workflows, discover external Styio, narrow doctor, and remove non-owned implementation. Design Considerations: reuse one sync result and keep workflow JSON narrow. Design Value: one Cargo/CMake-style terminal entry. Constraints & Risks: preserve deterministic security behavior and run focused tests only.",
     "requirements": [
       "REQ-CONV-002",
       "REQ-CONV-003",
@@ -252,7 +252,7 @@
         "algorithms": "O(V + E) resolution and linear discovery",
         "data_structures": "sorted metadata and workflow envelope",
         "state": "project state only",
-        "isolation": "no managed compiler/cloud/server",
+        "isolation": "no implementation outside the package manager boundary",
         "concurrency": "existing CAS single-flight"
       },
       "test_seams": [
@@ -373,8 +373,8 @@
     ],
     "platform": "any",
     "difficulty": "complex",
-    "goal": "Cut ecosystem consumers and services over to their owner-specific Pafio, Styio, and Platform contracts.",
-    "description": "Scope: Closure: scenario - one local, hosted, registry, worker, and editor integration path. Context: owner repositories encode the retired producer identity and Pafio-owned toolchain/hosted assumptions, while Pafio still emits a schema-invalid legacy build_mode profile and bootstrap capability. Target: remove those producer-side leftovers, make Styio accept Pafio plans, make Platform the sole registry/control-plane and worker owner, make Vityo compose Pafio metadata, Styio machine contracts, and Platform hosted APIs, and align site/audit entry points. Design Considerations: keep contracts at producers, keep Pafio registry behavior client-only, validate immutable revisions without reading original dirty worktrees, and never record machine paths or live service data. Design Value: makes ownership executable. Constraints & Risks: isolated worktrees only, no compatibility adapters, no PAFIO_HOME reads, and focused tests only.",
+    "goal": "Complete the transition to Pafio’s published project and package contracts.",
+    "description": "Scope: Closure: scenario - Pafio project and package integration. Context: the migration replaced former producer names and clarified the boundary between Pafio and its consumers. Target: remove obsolete producer behavior, keep metadata and compiler requests consistent, and document the supported Pafio commands. Design Considerations: keep contracts at producers, keep Pafio registry behavior client-only, validate immutable revisions without reading original dirty worktrees, and never record machine paths or live service data. Design Value: makes ownership executable. Constraints & Risks: isolated worktrees only, no compatibility adapters, no PAFIO_HOME reads, and focused tests only.",
     "requirements": [
       "REQ-CONV-009"
     ],
@@ -421,7 +421,7 @@
         "data_structures": "versioned JSON",
         "state": "producer-owned",
         "isolation": "no private home reads",
-        "concurrency": "Platform-owned workers"
+        "concurrency": "isolated workspaces"
       },
       "test_seams": [
         "contract fixtures",
@@ -431,7 +431,7 @@
     "acceptance_criteria": [
       {
         "checked": true,
-        "text": "Styio, Platform, Vityo, site, and audit use the accepted owner contracts and worker command.",
+        "text": "Consumers used the accepted Pafio contracts and command.",
         "evidence_refs": [
           {
             "type": "command",
@@ -443,7 +443,7 @@
       },
       {
         "checked": true,
-        "text": "Vityo consumes metadata, compiler, and hosted APIs without reading PAFIO_HOME.",
+        "text": "Consumers used published Pafio metadata without reading PAFIO_HOME.",
         "evidence_refs": [
           {
             "type": "command",

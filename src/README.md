@@ -2,7 +2,7 @@
 
 **Purpose:** Hold the standalone `pafio` implementation. This directory must remain independent from `styio` compiler internals.
 
-**Last updated:** 2026-07-30
+**Last updated:** 2026-12-14
 
 ## Rule
 
@@ -21,9 +21,9 @@
 - `src/PafioRegistryClient/` owns registry read-plane consumption and local materialization.
 - `src/PafioSecurity/` owns trust, hash, archive, and client-input validation.
 - `src/PafioPublish/` owns publish-candidate preparation and the bounded archive
-  request sent to the platform-owned HTTP(S) control plane.
-- Registry signing, storage mutation, write authorization, and promotion are
-  platform-owned server responsibilities and must not be implemented here.
+  request sent to the explicit HTTP(S) publish endpoint.
+- Registry signing, storage mutation, write authorization and promotion are
+  server responsibilities and must not be implemented here.
 
 ## Implementation Notes
 

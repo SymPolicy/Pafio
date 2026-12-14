@@ -1,8 +1,8 @@
 # ADR-0008: Pafio Product and Ecosystem Boundary
 
-**Purpose:** Record the clean ownership split between Pafio, Styio, Styio Platform, and Vityo.
+**Purpose:** Define Pafio's public package and project workflow boundaries.
 
-**Last updated:** 2026-07-30
+**Last updated:** 2026-12-14
 
 ## Status
 
@@ -11,8 +11,8 @@ Accepted.
 ## Context
 
 The trusted dependency kernel is necessary but not a complete user-facing product.
-Conversely, managed compiler installation, hosted execution, registry services, and a
-control console created duplicate owners inside the package-manager repository.
+The package manager does not implement managed compiler installation or a
+registry server.
 
 ## Decision
 
@@ -24,9 +24,8 @@ Styio is installed externally. Pafio discovers it through `--styio-bin`, then
 `PAFIO_STYIO_BIN`, then `styio` on `PATH`; Pafio never installs, updates, switches, pins,
 builds, or caches the compiler.
 
-Styio owns compile-plan consumption, diagnostics, receipts, and runtime events. Styio
-Platform owns registry and hosted execution services. Vityo composes the published Pafio,
-Styio, and Platform contracts and never reads Pafio's private home state.
+Pafio hands the plan to Styio for compilation. Clients consume Pafio metadata
+and command results instead of reading the package manager's private state.
 
 The public identity changes to Pafio once, with no legacy aliases or data migration.
 

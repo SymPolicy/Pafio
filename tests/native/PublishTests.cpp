@@ -381,6 +381,52 @@ TEST(PublishCliTests, RejectsFilesystemRegistryPath)
       pafio::kExitUsage);
 }
 
+#if !defined(_WIN32)
+TEST(PublishCliTests, PostsOnceToExplicitEndpointWithoutRewritingPath)
+{
+  const fs::path root = MakeTempDir("publish-explicit-endpoint");
+  WriteFile(root / "pafio.toml", R"(
+[pafio]
+manifest-version = 1
+[package]
+name = "acme/app"
+version = "0.1.0"
+edition = "2026"
+publish = true
+[build]
+implicit-std = true
+[[bin]]
+name = "app"
+path = "src/main.styio"
+)");
+  WriteFile(root / "src/main.styio", ">_(\"hello\")\n");
+  const fs::path curl = root / "curl-fixture";
+  const fs::path arguments = root / "curl-arguments";
+  const fs::path body = root / "request-body";
+  WriteFile(curl, R"(#!/bin/sh
+{ printf 'invocation\n'; printf '%s\n' "$@"; } >> "$PAFIO_TEST_CURL_ARGUMENTS"
+cat > "$PAFIO_TEST_REQUEST_BODY"
+printf '%s\n' '{"returncode":0,"payload":{"index_path":"index.json","artifact_path":"app.tar","log_leaf_path":"leaf.json","archive_sha256":"fixture","archive_size_bytes":1,"published_at":"2026-01-01T00:00:00Z"}}'
+)");
+  fs::permissions(curl, fs::perms::owner_exec, fs::perm_options::add);
+  const pafio::testsupport::ScopedEnvVar curl_override("PAFIO_CURL", curl.string());
+  const pafio::testsupport::ScopedEnvVar arguments_override("PAFIO_TEST_CURL_ARGUMENTS", arguments.string());
+  const pafio::testsupport::ScopedEnvVar body_override("PAFIO_TEST_REQUEST_BODY", body.string());
+  const std::string endpoint = "https://upload.example.test/custom/[new]/";
+
+  EXPECT_EQ(pafio::RunCli({"publish", "--manifest-path", (root / "pafio.toml").string(), "--registry", endpoint}),
+            pafio::kExitSuccess);
+  const std::string argv = pafio::testsupport::ReadFile(arguments);
+  EXPECT_TRUE(argv.starts_with("invocation\n-q\n"));
+  EXPECT_EQ(argv.find("invocation\n", 1), std::string::npos);
+  EXPECT_NE(argv.find("\n--globoff\n"), std::string::npos);
+  EXPECT_NE(argv.find("\n--max-redirs\n0\n"), std::string::npos);
+  EXPECT_NE(argv.find("\n--proto\n=https\n"), std::string::npos);
+  EXPECT_NE(argv.find("\n-X\nPOST\n--url\n" + endpoint + "\n"), std::string::npos);
+  EXPECT_TRUE(json::parse(pafio::testsupport::ReadFile(body)).is_object());
+}
+#endif
+
 TEST(PublishCliTests, RejectsPlaintextHttpRegistryWithoutOptIn)
 {
   const fs::path root = MakeTempDir("publish-plaintext-http");

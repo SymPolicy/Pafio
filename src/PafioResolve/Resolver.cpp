@@ -333,7 +333,7 @@ private:
             pafio::ProcessPathString(archive_path),
             rev},
         .search_path = false,
-        .timeout = pafio::kExternalProcessStepTimeout,
+        .timeout = std::nullopt,
         .error_context = "resolver process",
     });
     if (archive.exit_code != 0)
@@ -347,9 +347,9 @@ private:
 
     const pafio::ProcessResult path_listing = pafio::RunProcess<pafio::CacheError>({
         .program = pafio::ResolvedTarPath(),
-        .args = {"-tf", pafio::ProcessPathString(archive_path)},
+        .args = pafio::TarLocalFileArgs({"-tf", pafio::ProcessPathString(archive_path)}),
         .search_path = false,
-        .timeout = pafio::kExternalProcessStepTimeout,
+        .timeout = std::nullopt,
         .max_stdout_bytes = pafio::kArchiveListingMaxBytes,
         .error_context = "resolver process",
     });
@@ -363,9 +363,9 @@ private:
     }
     const pafio::ProcessResult verbose_listing = pafio::RunProcess<pafio::CacheError>({
         .program = pafio::ResolvedTarPath(),
-        .args = {"-tvf", pafio::ProcessPathString(archive_path)},
+        .args = pafio::TarLocalFileArgs({"-tvf", pafio::ProcessPathString(archive_path)}),
         .search_path = false,
-        .timeout = pafio::kExternalProcessStepTimeout,
+        .timeout = std::nullopt,
         .max_stdout_bytes = pafio::kArchiveListingMaxBytes,
         .error_context = "resolver process",
     });
@@ -393,9 +393,10 @@ private:
 
     const pafio::ProcessResult extract = pafio::RunProcess<pafio::CacheError>({
         .program = pafio::ResolvedTarPath(),
-        .args = {"-xf", pafio::ProcessPathString(archive_path), "-C", pafio::ProcessPathString(snapshot_root)},
+        .args = pafio::TarLocalFileArgs({"-xf", pafio::ProcessPathString(archive_path)}),
+        .working_directory = snapshot_root,
         .search_path = false,
-        .timeout = pafio::kExternalProcessStepTimeout,
+        .timeout = std::nullopt,
         .error_context = "resolver process",
     });
     fs::remove(archive_path);
@@ -420,7 +421,7 @@ class SingleVersionResolver
 public:
   explicit SingleVersionResolver(const fs::path &manifest_path, const pafio::ResolveOptions &options)
       : root_manifest_path_(pafio::CanonicalAbsolutePath(manifest_path)),
-        root_manifest_(pafio::LoadManifest(root_manifest_path_)),
+        root_manifest_(ManifestAt(root_manifest_path_)),
         options_(NormalizeOptions(root_manifest_path_, options)),
         git_cache_(pafio::ResolvePafioHome(), options_.offline, options_.vendor_root)
   {
@@ -502,6 +503,7 @@ public:
         .root_ids = std::move(root_ids),
         .packages = std::move(packages),
         .lockfile = std::move(lockfile),
+        .parsed_manifest_count = manifests_.size(),
     };
   }
 
@@ -583,6 +585,18 @@ private:
     }
   }
 
+  const pafio::ManifestDocument &ManifestAt(const fs::path &path)
+  {
+    if (const auto hit = manifests_.find(path); hit != manifests_.end())
+      return hit->second;
+    std::error_code error;
+    const auto canonical = fs::canonical(path, error);
+    const auto &key = error ? path : canonical;
+    if (const auto hit = manifests_.find(key); hit != manifests_.end())
+      return hit->second;
+    return manifests_.emplace(key, pafio::LoadManifest(path)).first->second;
+  }
+
   void BuildRootSeeds()
   {
     const SourceOrigin workspace_origin{.kind = SourceKind::kWorkspace};
@@ -614,7 +628,7 @@ private:
       {
         throw pafio::WorkspaceError("workspace member manifest not found: " + member_manifest.string());
       }
-      const pafio::ManifestDocument member_doc = pafio::LoadManifest(member_manifest);
+      const auto &member_doc = ManifestAt(member_manifest);
       if (!member_doc.package.has_value())
       {
         throw pafio::WorkspaceError("workspace member manifest must define [package]: " + member_manifest.string());
@@ -645,7 +659,7 @@ private:
       const SourceOrigin &origin_hint,
       const std::optional<std::string> &expected_package)
   {
-    const pafio::ManifestDocument root_doc = root_manifest_path == root_manifest_path_ ? root_manifest_ : pafio::LoadManifest(root_manifest_path);
+    const auto &root_doc = ManifestAt(root_manifest_path);
     std::vector<fs::path> matches;
 
     if (root_doc.package.has_value())
@@ -685,7 +699,7 @@ private:
           {
             throw pafio::ResolutionError("dependency workspace member manifest not found: " + member_manifest.string());
           }
-          const pafio::ManifestDocument member_doc = pafio::LoadManifest(member_manifest);
+          const auto &member_doc = ManifestAt(member_manifest);
           if (!member_doc.package.has_value())
           {
             throw pafio::ResolutionError("dependency workspace member manifest must define [package]: " + member_manifest.string());
@@ -798,7 +812,7 @@ private:
             : materialized_registry_
                   .emplace(
                       materialize_key,
-                      pafio::MaterializeRegistryPackage(
+                      registry_session_.Materialize(
                           dependency.source,
                           *dependency.package,
                           *dependency.version,
@@ -904,8 +918,7 @@ private:
       return existing_index;
     }
 
-    const pafio::ManifestDocument manifest =
-        normalized_manifest_path == root_manifest_path_ ? root_manifest_ : pafio::LoadManifest(normalized_manifest_path);
+    const auto &manifest = ManifestAt(normalized_manifest_path);
     if (!manifest.package.has_value())
     {
       if (origin.kind == SourceKind::kWorkspace)
@@ -1009,7 +1022,8 @@ private:
   }
 
   fs::path root_manifest_path_;
-  pafio::ManifestDocument root_manifest_;
+  std::unordered_map<fs::path, pafio::ManifestDocument> manifests_;
+  const pafio::ManifestDocument &root_manifest_;
   pafio::ResolveOptions options_;
   GitSourceCache git_cache_;
   std::vector<ManifestSelection> root_seeds_;
@@ -1017,6 +1031,7 @@ private:
   std::unordered_map<std::string, size_t> node_by_source_fingerprint_;
   std::unordered_map<std::string, std::string> locked_registry_digests_;
   std::unordered_map<std::string, size_t> node_by_package_name_;
+  pafio::RegistryMaterializationSession registry_session_;
   std::unordered_map<std::string, pafio::RegistryMaterializationResult> materialized_registry_;
   std::unordered_map<size_t, VisitState> visit_state_by_index_;
   std::unordered_map<size_t, std::vector<std::string>> path_ids_by_index_;

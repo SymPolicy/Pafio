@@ -73,7 +73,13 @@ inline fs::path CanonicalAbsolutePath(const fs::path &path)
 
 inline fs::path MakeTempDir(const std::string &label)
 {
+#if defined(_WIN32)
+  // The per-user TEMP dir nests deeply enough that registry checkout staging
+  // paths exceed MAX_PATH; root test trees at the drive root instead.
+  const fs::path root = fs::temp_directory_path().root_path() / "pafio-t" / label;
+#else
   const fs::path root = fs::temp_directory_path() / "pafio-native-build-tests" / label;
+#endif
   fs::remove_all(root);
   fs::create_directories(root);
   return root;
@@ -91,6 +97,25 @@ inline void WriteFile(const fs::path &path, const std::string &content)
 inline std::string ReadFile(const fs::path &path)
 {
   std::ifstream in(path);
+  std::ostringstream buffer;
+  buffer << in.rdbuf();
+  return buffer.str();
+}
+
+inline void WriteBinaryFile(const fs::path &path, const std::string &content)
+{
+  fs::create_directories(path.parent_path());
+  std::ofstream out(path, std::ios::binary);
+  ASSERT_TRUE(out.good());
+  out.write(content.data(), static_cast<std::streamsize>(content.size()));
+  ASSERT_TRUE(out.good());
+}
+
+// Binary reads are required for opaque payloads such as signatures: Windows
+// text-mode reads stop at a 0x1A byte and translate newlines.
+inline std::string ReadBinaryFile(const fs::path &path)
+{
+  std::ifstream in(path, std::ios::binary);
   std::ostringstream buffer;
   buffer << in.rdbuf();
   return buffer.str();

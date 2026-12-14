@@ -2,9 +2,9 @@
 
 **Purpose:** Record the conditional Pafio handoff for Styio observable-language identity without scheduling premature package-manager work.
 
-**Last updated:** 2026-10-11
+**Last updated:** 2026-12-14
 
-**Status:** Conditional, not authorized, not started, and dormant unless the activation gate in this document is met. The identity handoff is distinct from the delivered emission passthrough described in section 1.1.
+**Status:** Dormant and not authorized. Existing emission passthrough is unchanged.
 
 ## 1. Current Decision
 
@@ -27,7 +27,7 @@ PLAN-004 models snapshot publication as an absent-by-default compile-plan emissi
 1. `compile-plan v1` gains the optional `emit.observable_static_snapshot` object with `schema_version` (integer, minimum 1) and `required_capabilities` (sorted, unique strings, possibly empty); `emit.required` and every other field are unchanged.
 2. `pafio check|build|run|test` accept `--emit-observable-static-snapshot[=<schema-version>]` (default `1`) and the repeatable `--observable-capability <name>`. Without the flag semantic inputs and cache identity are unchanged; output paths are invocation-owned.
 3. Pafio forwards the request verbatim. Styio validates the schema version and capability names against its own `--machine-info=json` advertisement, publishes `<output-stem>.observable-static-snapshot.json` through its artifact-output/receipt path, and lists it in `<plan.build_root>/receipt.json`. Consumers locate both through the existing `plan` object of the Pafio success envelope.
-4. Pafio still does not mint identifiers, inspect snapshots, or add identity fields; the activation gate below is untouched.
+4. Pafio still does not mint identifiers, inspect snapshots, or add identity fields.
 
 Stage S2 (delta/lineage) adds one more transport input to the same object, again without identity work:
 
@@ -51,30 +51,26 @@ Pafio must not:
 4. add fields solely because an unapproved Styio plan mentions them,
 5. make observable-language support a requirement for ordinary build, check, run, or test workflows.
 
-The upstream delivery reference is the Styio `observable-static-snapshot` plan document (PLAN-004). That plan and the long-term evolution attachment are planning inputs, not authority to change Pafio.
+## 3. Evidence for a future proposal
 
-## 3. Activation Gate
-
-This handoff may be activated only if accepted PLAN-004 producer fixtures prove that `packages[].name` plus the package-relative selected target or entry path cannot distinguish two valid compile-plan inputs that require different persistent logical identities.
-
-The evidence must include:
+A proposal to change the producer schema would need:
 
 1. a minimal pair of valid `compile-plan v1` fixtures,
 2. the exact identity collision or ambiguity,
 3. why target kind/name and package-relative path do not resolve it,
 4. a privacy review showing why the missing discriminator is safe to publish,
-5. a consumer test demonstrating that the ambiguity cannot be solved inside Styio without guessing Pafio semantics.
+5. a Pafio test demonstrating why the existing plan cannot represent the distinction.
 
-Absent all five items, this plan remains dormant and no Pafio code or schema changes are justified.
+This note does not authorize implementation.
 
 ## 4. Conditional Delivery If Activated
 
-If the activation gate is met, create a separate authorized Pafio delivery plan with the smallest additive contract change that resolves the proven ambiguity:
+Any future change requires an explicit decision by the maintainer.
 
 1. define one package-manager-owned logical discriminator with explicit stability and privacy semantics,
 2. publish it in a new compile-plan contract version or an additive field allowed by the current compatibility policy,
 3. provide producer fixtures for workspace, path, git, registry, builtin, and renamed/moved package cases that are actually affected,
-4. update the Styio black-box consumer gate against those fixtures,
+4. verify Pafio's generated plans against those fixtures,
 5. advertise support through existing capability/version negotiation,
 6. preserve `compile-plan v1` behavior for consumers that do not negotiate the extension.
 
@@ -88,9 +84,4 @@ The conditional delivery is complete only when:
 2. equivalent projects in different absolute locations produce the same logical identity,
 3. ordinary compile-plan consumers remain compatible,
 4. unsupported versions fail explicitly rather than being guessed,
-5. Styio consumes the published field through the process boundary only,
-6. no compiler-private or package-manager-private state crosses the contract.
-
-## 6. Review Point
-
-Review this dormant plan when PLAN-004 freezes its first candidate identity fixtures. Do not review it merely because PLAN-004 is drafted, ready, or authorized; only concrete fixture evidence can activate Pafio work.
+5. no compiler-private or package-manager-private state crosses the contract.

@@ -56,6 +56,7 @@ struct ResolvedGraphResult
   std::vector<std::string> root_ids;
   std::vector<ResolvedPackage> packages;
   LockfileDocument lockfile;
+  size_t parsed_manifest_count = 0;
 };
 
 ResolvedGraphResult ResolveSingleVersionGraph(

@@ -32,11 +32,6 @@ using json = nlohmann::json;
 namespace
 {
 
-bool EndsWith(std::string_view value, std::string_view suffix)
-{
-  return value.size() >= suffix.size() && value.substr(value.size() - suffix.size()) == suffix;
-}
-
 json ParseJsonObjectText(const std::string &text, const std::string &context)
 {
   try
@@ -59,49 +54,37 @@ std::string ProcessFailureText(const pafio::ProcessResult &result)
   return pafio::DescribeProcessFailure(result);
 }
 
-std::string RegistryControlPlaneBaseUrl(std::string registry_root)
-{
-  constexpr std::string_view kControlPlaneBase = "/api/pafio-registry-control/v1";
-  registry_root = pafio::NormalizeRegistryRoot(std::move(registry_root));
-  if (EndsWith(registry_root, kControlPlaneBase))
-  {
-    return registry_root;
-  }
-  return registry_root + std::string(kControlPlaneBase);
-}
-
-json RunRegistryV2ControlPlanePublish(
-    const std::string &registry_root,
+json RunRegistryPublish(
+    const std::string &endpoint,
     const std::vector<std::string> &request_headers,
     const pafio::PublishResult &candidate)
 {
-  const std::string control_plane_base = RegistryControlPlaneBaseUrl(registry_root);
   const std::string request_body = pafio::BuildRemotePublishRequestJson(candidate);
 
   // -q must be the first curl argument: it disables the user's curl
   // configuration, which could otherwise enable redirects and steer the
   // request body and provider headers to a different host. --max-redirs 0
-  // keeps redirect following off even if another flag re-enables it.
-  // The transfer bound mirrors the external-process step budget, and the
-  // connect bound keeps a dead endpoint from consuming the whole transfer.
-  constexpr std::string_view kPublishConnectTimeoutSeconds{"10"};
-  const std::string publish_max_time_seconds = std::to_string(
-      std::chrono::duration_cast<std::chrono::seconds>(pafio::kExternalProcessStepTimeout).count());
-  const std::string scheme = registry_root.substr(0, registry_root.find("://"));
+  // keeps redirect following off even if another flag re-enables it, and
+  // --proto pins the scheme. No fixed transfer deadline: killing an upload
+  // that is still making progress would discard the publish result the
+  // client already paid for; the connect bound keeps a dead endpoint from
+  // stalling the request.
+  const std::string scheme = endpoint.substr(0, endpoint.find("://"));
   std::vector<std::string> args = {
       "-q",
       "-fsS",
+      "--globoff",
+      "--path-as-is",
       "--connect-timeout",
-      std::string(kPublishConnectTimeoutSeconds),
-      "--max-time",
-      publish_max_time_seconds,
+      std::to_string(pafio::OperationConfig().connect_timeout_seconds),
       "--max-redirs",
       "0",
       "--proto",
       "=" + scheme,
       "-X",
       "POST",
-      control_plane_base + "/publish",
+      "--url",
+      endpoint,
       "-H",
       "Content-Type: application/json",
   };
@@ -117,16 +100,16 @@ json RunRegistryV2ControlPlanePublish(
       .program = pafio::ResolvedCurlPath(),
       .args = args,
       .search_path = false,
-      .timeout = pafio::kExternalProcessStepTimeout,
+      .timeout = std::nullopt,
       .stdin_text = request_body,
-      .error_context = "registry control-plane publish request",
+      .error_context = "registry publish request",
   });
   if (result.exit_code != 0)
   {
-    throw pafio::PublishError("registry control-plane publish request failed: " + ProcessFailureText(result));
+    throw pafio::PublishError("registry publish request failed: " + ProcessFailureText(result));
   }
 
-  const json envelope = ParseJsonObjectText(result.stdout_text, "registry control-plane publish response");
+  const json envelope = ParseJsonObjectText(result.stdout_text, "registry publish response");
   const int returncode = envelope.value("returncode", -1);
   if (returncode != 0)
   {
@@ -141,13 +124,13 @@ json RunRegistryV2ControlPlanePublish(
     }
     if (detail.empty())
     {
-      detail = envelope.value("message", "registry control-plane returned a failure envelope");
+      detail = envelope.value("message", "registry returned a failure envelope");
     }
-    throw pafio::PublishError("registry control-plane publish failed: " + detail);
+    throw pafio::PublishError("registry publish failed: " + detail);
   }
   if (!envelope.contains("payload") || !envelope["payload"].is_object())
   {
-    throw pafio::PublishError("registry control-plane publish response is missing payload");
+    throw pafio::PublishError("registry publish response is missing payload");
   }
   return envelope["payload"];
 }
@@ -162,7 +145,7 @@ json BuildHttpPublishPayload(
       {"mode", "publish"},
       {"transport", "http"},
       {"registry_protocol", "pafio-static-registry"},
-      {"message", "published package through the Pafio registry control plane"},
+      {"message", "published package to the registry"},
       {"package", candidate.package_name},
       {"version", candidate.package_version},
       {"dependencies", candidate.dependency_count},
@@ -847,7 +830,7 @@ int HandlePublish(const std::vector<std::string> &args, bool as_json)
   }
 
   PublishRequest request;
-  std::optional<std::string> registry_root;
+  std::optional<std::string> publish_endpoint;
   bool dry_run = false;
   bool allow_plaintext_http = false;
   for (size_t index = 0; index < args.size(); ++index)
@@ -882,7 +865,7 @@ int HandlePublish(const std::vector<std::string> &args, bool as_json)
       {
         return EmitError({"UsageError", kExitUsage, "--registry requires a value", "publish"}, as_json);
       }
-      registry_root = args[index];
+      publish_endpoint = args[index];
     }
     else if (args[index] == "--dry-run")
     {
@@ -900,19 +883,19 @@ int HandlePublish(const std::vector<std::string> &args, bool as_json)
 
   if (!dry_run)
   {
-    if (!registry_root.has_value())
+    if (!publish_endpoint.has_value())
     {
       return EmitError(
-          {"UsageError", kExitUsage, "publish requires --registry <http(s)-url> unless --dry-run is set", "publish"},
+          {"UsageError", kExitUsage, "publish requires --registry <http(s)-publish-url> unless --dry-run is set", "publish"},
           as_json);
     }
-    if (!IsHttpRegistryRoot(*registry_root))
+    if (!IsHttpRegistryRoot(*publish_endpoint))
     {
       return EmitError(
           {
               "UsageError",
               kExitUsage,
-              "publish --registry must use an http:// or https:// URL",
+              "publish --registry must be an http:// or https:// publish endpoint",
               "publish",
           },
           as_json);
@@ -920,16 +903,16 @@ int HandlePublish(const std::vector<std::string> &args, bool as_json)
 
     try
     {
-      const PublishResult candidate = PreparePublishCandidate(request);
       const RegistryWriteSecurityDecision security = ResolveRegistryWriteSecurity({
-          .registry_root = *registry_root,
+          .registry_root = *publish_endpoint,
           .allow_plaintext_http = allow_plaintext_http,
       });
+      const PublishResult candidate = PreparePublishCandidate(request);
       return EmitSuccess(
           BuildHttpPublishPayload(
               candidate,
               security,
-              RunRegistryV2ControlPlanePublish(security.registry_root, security.request_headers, candidate)),
+              RunRegistryPublish(security.registry_root, security.request_headers, candidate)),
           as_json);
     }
     catch (const ValidationError &err)

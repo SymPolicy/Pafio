@@ -12,6 +12,7 @@
 #include <thread>
 #include <vector>
 
+#include "PafioCore/Paths.hpp"
 #include "PafioCore/Process.hpp"
 
 #if defined(_WIN32)
@@ -102,6 +103,8 @@ int Fixture(const std::vector<std::string> &args) {
     for (size_t i = 3; i < args.size(); ++i) std::cout << EnvironmentValue(args[i]) << '\n';
   } else if (mode == "directory") {
     std::cout << pafio::ProcessPathString(fs::current_path());
+  } else if (mode == "pafio-home") {
+    std::cout << pafio::ProcessPathString(pafio::ResolvePafioHome());
   } else if (mode == "streams") {
     for (int i = 0; i < 64; ++i) {
       std::cout << std::string(4096, 'o') << std::flush;
@@ -177,6 +180,30 @@ TEST(PortableProcess, CanClearInheritedEnvironment) {
   const auto result = pafio::RunProcessChecked(request);
   EXPECT_EQ(result.exit_code, 0);
   EXPECT_EQ(result.stdout_text, "<unset>\nonly-explicit\n");
+}
+
+TEST(PortableProcess, ResolvesUnicodeProfileHome) {
+  const fs::path profile = fs::absolute(fs::path(u"profile-\u96ea\U0001f331"));
+  const std::string expected = pafio::ProcessPathString(profile / ".pafio");
+  auto request = Request("pafio-home");
+  request.environment_overrides["PAFIO_HOME"] = std::nullopt;
+#if defined(_WIN32)
+  request.environment_overrides["HOME"] = std::nullopt;
+  request.environment_overrides["USERPROFILE"] = pafio::ProcessPathString(profile);
+  request.environment_overrides["HOMEDRIVE"] = std::nullopt;
+  request.environment_overrides["HOMEPATH"] = std::nullopt;
+  auto from_profile = pafio::RunProcessChecked(request);
+  ASSERT_EQ(from_profile.exit_code, 0);
+  EXPECT_EQ(from_profile.stdout_text, expected);
+  request.environment_overrides["USERPROFILE"] = std::nullopt;
+  request.environment_overrides["HOMEDRIVE"] = pafio::ProcessPathString(profile.root_name());
+  request.environment_overrides["HOMEPATH"] = pafio::ProcessPathString(profile.root_directory() / profile.relative_path());
+#else
+  request.environment_overrides["HOME"] = pafio::ProcessPathString(profile);
+#endif
+  const auto result = pafio::RunProcessChecked(request);
+  ASSERT_EQ(result.exit_code, 0);
+  EXPECT_EQ(result.stdout_text, expected);
 }
 
 TEST(PortableProcess, UsesRequestedWorkingDirectory) {

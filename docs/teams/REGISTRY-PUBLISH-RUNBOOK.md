@@ -2,12 +2,12 @@
 
 **Purpose:** Route maintenance for Pafio registry reads, trust, packaging, and publish-client behavior.
 
-**Last updated:** 2026-10-23
+**Last updated:** 2026-12-14
 
 ## Mission
 
-Maintain safe package consumption and publication clients without implementing
-Platform storage, authorization, promotion, mirror, or deployment services.
+Validate immutable package reads, local caching, archive preparation and
+publish requests without implementing a registry service.
 
 ## Owned Surface
 
@@ -20,14 +20,15 @@ Platform storage, authorization, promotion, mirror, or deployment services.
 
 1. Verify trust metadata, immutable identity, size, digest, and archive paths.
 2. Keep cache promotion atomic and offline behavior deterministic.
-3. Keep `.pafio.src.tar` and Platform publish-request contracts aligned.
-4. Send service-side changes to Styio Platform.
+3. Validate the complete publish URL and send the `.pafio.src.tar` request
+   without adding a route. Require HTTPS except for explicit loopback opt-in.
+4. Keep server implementation out of the client.
 
 ## Change Classes
 
 1. Small: local validation or documentation fix.
 2. Medium: cache, trust, pack, or publish request behavior.
-3. High: immutable object identity, archive security, or Platform route.
+3. High: immutable object identity, archive security, or publish endpoint handling.
 
 ## Required Gates
 
@@ -38,10 +39,10 @@ python3 tests/interop/native-contract-source-gate.py
 
 ## Cross-Team Dependencies
 
-Core / Workflow reviews dependency-visible behavior. Platform reviews service
-contracts. Docs / Delivery reviews registry ownership text.
+Core / Workflow reviews dependency-visible behavior. Docs / Delivery reviews
+Pafio's public registry contract.
 
 ## Handoff / Recovery
 
-Record the client stage, immutable identity, structured failure category, and
-whether the next action belongs to Pafio or Platform. Never record credentials.
+Record the client stage, immutable identity, structured failure category and
+next action. Never record credentials.

@@ -2,7 +2,7 @@
 
 **Purpose:** Record Pafio's maintained implementation stack and ownership boundaries for audit.
 
-**Last updated:** 2026-07-30
+**Last updated:** 2026-12-14
 
 ## Technology
 
@@ -20,11 +20,10 @@
 - `PafioVendor`, `PafioPack`, and `PafioPublish`: package lifecycle clients
 - `PafioCLI` and `PafioApp`: stable terminal and machine interfaces
 
-## External Owners
+## External Interfaces
 
-- Styio owns compilation, diagnostics, receipts, and runtime events.
-- Styio Platform owns registry/control-plane services, hosted workspaces, cloud jobs, and workers.
-- Vityo owns UI adapters over Pafio, Styio, and Platform contracts.
+- Pafio invokes the installed compiler using the published process contract.
+- The registry client reads metadata and sends bounded publish requests.
 
 ## Open-Source Components
 

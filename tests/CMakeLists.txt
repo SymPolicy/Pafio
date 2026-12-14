@@ -40,10 +40,10 @@ add_executable(pafio_native_tests
   native/ProcessTests.cpp
   native/PublishTests.cpp
   native/ResolutionContractTests.cpp
+  native/RuntimeConfigTests.cpp
   native/RunAndTestCliTests.cpp
   native/SecurityTests.cpp
   native/SyncTests.cpp
-  native/TufTests.cpp
   native/VendorTests.cpp
 )
 target_link_libraries(pafio_native_tests PRIVATE pafio_cli_shell GTest::gtest_main)
@@ -51,17 +51,37 @@ add_dependencies(pafio_native_tests pafio_process_tests)
 
 gtest_discover_tests(pafio_native_tests DISCOVERY_TIMEOUT 30)
 
-set(PAFIO_TEST_STYIO_BIN "" CACHE FILEPATH "Explicit real Styio candidate for workflow integration")
+# The TUF fixture suite is POSIX-clean and Windows-clean, unlike the rest of
+# pafio_native_tests, so it lives in its own target that the Windows smoke
+# lane can build and run.
+add_executable(pafio_tuf_tests native/TufTests.cpp)
+target_link_libraries(pafio_tuf_tests PRIVATE pafio_cli_shell GTest::gtest_main)
+
+gtest_discover_tests(pafio_tuf_tests DISCOVERY_TIMEOUT 30)
+
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+add_executable(pafio_test_config_dump native/ConfigDump.cpp)
+target_link_libraries(pafio_test_config_dump PRIVATE pafio_foundation)
+add_test(NAME pafio_runtime_config_parity
+  COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/integration/scripts/config-parity.py"
+    "$<TARGET_FILE:pafio_test_config_dump>")
+
+add_test(
+  NAME pafio_blackbox_offline_resolution
+  COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/integration/scripts/offline-resolution.py"
+    --pafio-bin "$<TARGET_FILE:pafio>"
+    --work-dir "${CMAKE_BINARY_DIR}/blackbox-offline-resolution"
+)
+set_tests_properties(pafio_blackbox_offline_resolution PROPERTIES LABELS "integration;blackbox")
+
+set(PAFIO_TEST_STYIO_BIN "" CACHE FILEPATH "Installed compiler for Pafio CLI integration")
 if(PAFIO_TEST_STYIO_BIN)
-  find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_test(
-    NAME pafio_task_resource_real_workflow
-    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/styio-interface-gate.py"
+    NAME pafio_project_workflow
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/integration/scripts/project-workflow.py"
       --pafio-bin "$<TARGET_FILE:pafio>" --styio-bin "${PAFIO_TEST_STYIO_BIN}"
-      --require-compile-plan --task-resource
-      --work-dir "${CMAKE_BINARY_DIR}/task-resource-ctest" --json
   )
-  set_tests_properties(pafio_task_resource_real_workflow PROPERTIES LABELS "integration;real-styio")
+  set_tests_properties(pafio_project_workflow PROPERTIES LABELS "integration;blackbox")
 endif()
 
 add_test(
@@ -156,5 +176,5 @@ add_test(
 
 add_test(
   NAME pafio_cli_publish_help
-  COMMAND bash -c "\"$<TARGET_FILE:pafio>\" publish --help | grep -Fqx 'usage: pafio publish [--manifest-path <path>] [--package <package-name>] [--output <path>] [--registry <http(s)-url>] [--dry-run] [--allow-plaintext-http]'"
+  COMMAND bash -c "\"$<TARGET_FILE:pafio>\" publish --help | grep -Fqx 'usage: pafio publish [--manifest-path <path>] [--package <package-name>] [--output <path>] [--registry <http(s)-publish-url>] [--dry-run] [--allow-plaintext-http]'"
 )

@@ -2,11 +2,11 @@
 
 **Purpose:** Define the required workflow for checking GitHub Actions after a local commit is pushed, including what must be verified before committing and what must be watched after pushing.
 
-**Last updated:** 2026-09-08
+**Last updated:** 2026-12-14
 
 ## Scope
 
-This spec applies to agent and maintainer work on `Pafio` branches. It covers local pre-commit verification, post-push GitHub Actions monitoring, and failure recovery for repository-local and cross-repository gates.
+This spec covers Pafio pre-commit checks, post-push CI observation and failure recovery.
 
 Use the current request and existing approvals to determine authority. This workflow does not itself authorize a commit, push, merge, release, or governance change. Repository review and approval requirements remain effective; do not ask again for an action already covered by the same scope and risk boundary. Resolve discoverable facts and ordinary in-scope implementation issues directly, report material findings, and pause only work that needs a new decision.
 
@@ -24,10 +24,7 @@ python3 scripts/docs-audit.py
 
 The GitHub Actions CI floor is the repository-local `local-ci-gate` workflow.
 It owns the range-aware docs/repo hygiene checks, native submit gate,
-extractability gate, performance smoke gate, and delivery package gate that
-were previously split across `styio-ci`, `repo-hygiene`, and `Submit Gate`.
-`local-ci-gate` is the pafio repository's own CI surface; it is not the shared
-Styio ecosystem resource gate modeled by upstream `styio-ci-gate`.
+extractability gate, performance smoke gate and delivery package gate.
 Inside that workflow, `Linux / Debian 13 trixie gate` is the blocking repository
 gate for shared-source `nightly` promotion. `macOS / latest native smoke` is an
 independent platform adaptation lane. `Windows / latest native smoke` runs only
@@ -42,21 +39,7 @@ independent `PortableProcess.*` contracts plus CLI probes. The default dispatch
 still runs the full workflow; focused process evidence does not replace the
 platform's complete release acceptance.
 
-For cross-repository checkouts, CI first tries the Pafio branch name and falls
-back independently to each sibling repository's `nightly` branch when that
-branch does not exist there. A Pafio-only change therefore does not require
-creating empty matching branches in Styio or Vityo.
-
-Cross-repository documentation changes run the ecosystem CLI docs gate:
-
-```bash
-cd <pafio-workspace>
-python3 scripts/ecosystem-cli-doc-gate.py --require-workspace --workspace-root <workspace-root>
-```
-
-The docs gate validates the Pafio-owned surface locally by default. Its explicit
-workspace form checks fixed Pafio, Styio, Styio Platform, and Vityo
-documentation; it never discovers or delegates to a mutable sibling checkout.
+Validate the CLI documentation with `python3 scripts/cli-doc-gate.py`.
 The commit message body should record the checks that were actually run.
 
 ## Final Regression
@@ -84,14 +67,6 @@ gh run view <run-id> --log-failed
 ```
 
 If `gh` is unavailable or unauthenticated, the agent must state that GitHub Actions could not be checked directly and include the local gates that were run instead.
-
-## Cross-Repository Work
-
-When one delivery spans several sibling repositories, post-push verification
-applies to every pushed repository. The agent should check each repository's GitHub
-Actions status, not only the repository that received the last commit.
-
-Cross-repository gates must use the same workspace checkout set that will be visible to CI. If a gate consumes another repository's branch, perform an already-authorized dependency push first; otherwise prepare the required handoff and report the revision mismatch. A gate dependency does not grant permission to publish another repository.
 
 ## Delivery Ruleset Governance
 

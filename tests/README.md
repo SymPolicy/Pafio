@@ -2,7 +2,7 @@
 
 **Purpose:** Define the split between `pafio` unit tests and black-box integration tests, with strict environment and cache isolation.
 
-**Last updated:** 2026-09-08
+**Last updated:** 2026-12-14
 
 ## Test Classes
 
@@ -11,16 +11,15 @@
 - `pafio_process_tests` is the independent native process-contract target. Its
   executable also supplies its child-process fixtures, including Windows
   argument, environment, pipe, handle-inheritance, and Job Object scenarios.
-- `integration/` covers real subprocess execution against an external `styio` binary.
+- `integration/` exercises the Pafio CLI, including offline resolution and project workflows.
 
 ## Isolation Rules
 
 - Every test run must set a fresh temporary `PAFIO_HOME`.
-- Integration tests must use `PAFIO_STYIO_BIN` and must not assume a source checkout of `styio`.
+- Select an installed compiler explicitly for Pafio commands that invoke one.
 - Tests must not write into the repository root except under explicit temporary directories created for the run.
 
-Use focused CTest filters during implementation. Cross-repository compiler,
-Platform, and Vityo acceptance runs from the fixed-revision product matrix.
+Use focused CTest filters during implementation.
 Fixtures and logs must not contain credentials or backend runtime data.
 
 Build `pafio_process_tests`, then run CTest with `-R '^PortableProcess\.'`.

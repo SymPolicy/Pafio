@@ -13,13 +13,13 @@ Accepted.
 - `ADR-0001-pafio-adopts-dedicated-adr-directory.md`
 - `ADR-0003-entry-argument-index-ssot.md`
 - `ADR-0032-docs-lifecycle-and-generated-indexes.md`
-- `ADR-0038-plan-directory-is-better-plan-workspace.md`
+- ADR-0038 (plan directory conventions)
 
 ## Context
 
 The project started with planning notes, implementation notes, and durable decisions spread across several documentation locations. That made it easy for command syntax, helper-script arguments, owner documents, and historical rationale to drift from the implemented package-manager behavior.
 
-The documentation system now needs a smaller set of durable records grouped by feature and function, not by delivery phase. Active planning also needs a machine-checkable home compatible with the Better Plan workflow.
+The documentation system now needs a smaller set of durable records grouped by feature and function, not by delivery phase. Active planning also needs a machine-checkable home compatible with the planning workflow.
 
 ## Decision
 
@@ -27,7 +27,7 @@ The documentation system now needs a smaller set of durable records grouped by f
 
 `docs/governance/` owns normative contracts: command syntax, argument indexes, manifest and lockfile rules, compatibility boundaries, lifecycle rules, and operating policies.
 
-`docs/plans/` is the active internal Better Plan workspace — coordination state kept out of the published tree. It owns execution sequencing, checkpoints, and still-open future work; `docs/plan/` retains completed delivery evidence (see ADR-0009). Implemented behavior must move into ADR form before the plan or historical source that introduced it is retired.
+`docs/plans/` is the active internal planning workspace — coordination state kept out of the published tree. It owns execution sequencing, checkpoints, and still-open future work; `docs/plan/` retains completed delivery evidence (see ADR-0009). Implemented behavior must move into ADR form before the plan or historical source that introduced it is retired.
 
 Generated indexes remain checked artifacts. `scripts/docs-index.py` writes `INDEX.md` files, `scripts/docs-lifecycle.py validate` checks lifecycle metadata, and `scripts/docs-gate.sh` composes the documentation gate.
 
@@ -37,7 +37,7 @@ User-visible entry points, helper scripts, environment variables, and workflow f
 
 Keeping every historical ADR as a separate phase record preserved chronology but made the current design harder to scan by function.
 
-Keeping active plans in `docs/planning/` would have preserved the older path name but would not reflect the explicit Better Plan workspace contract now used by the repository.
+Keeping active plans in `docs/planning/` would have preserved the older path name but would not reflect the explicit planning workspace contract now used by the repository.
 
 Storing historical notes under `docs/history/` or `docs/archive/` would duplicate ADR responsibilities once their durable decision value has already been captured.
 

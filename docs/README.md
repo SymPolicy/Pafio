@@ -2,7 +2,7 @@
 
 **Purpose:** Route maintainers to the current Pafio product, contract, planning, and operational sources of truth.
 
-**Last updated:** 2026-10-11
+**Last updated:** 2026-12-14
 
 ## Reading Order
 
@@ -25,9 +25,8 @@
 - `operations/` owns repository-local artifact and delivery procedures.
 - `teams/` owns review routing for the current product boundary.
 
-Styio owns compilation contracts. Styio Platform owns registry services, hosted
-workspaces, cloud jobs, and workers. This repository does not duplicate either
-owner's server or compiler implementation.
+Pafio describes the compiler and registry interfaces its clients consume.
+It does not implement the compiler or a production registry server.
 
 Generated `INDEX.md` files are inventories, not normative sources.
 

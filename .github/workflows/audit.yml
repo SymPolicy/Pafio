@@ -29,24 +29,6 @@ jobs:
         with:
           python-version: ${{ env.STYIO_PYTHON_VERSION }}
 
-      # Coverage mapping for the retired centralized audit integration:
-      # the ignored defect queue and artifact/inventory policy are
-      # enforced by repo-hygiene-gate, docs governance by docs-audit and
-      # the ecosystem doc gate, binary policy by check_no_binaries, and
-      # the license/dependency-manifest/usage-boundary evidence by
-      # dependency-policy-check.
-      # The ecosystem CLI doc gate's canonical implementation lives in the
-      # sibling styio-nightly checkout; the wrapper skips without it, so pin
-      # the revision it delegates to before the gates run.
-      - name: Check out the canonical ecosystem doc gate
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          repository: SymPolicy/Styio
-          ref: 0f6680caec26e34aae0d39e70654eb25493fe553
-          path: styio-nightly
-          sparse-checkout: scripts/ecosystem-cli-doc-gate.py
-          persist-credentials: false
-
       - name: Run policy and defect-queue gates
         working-directory: Pafio
         run: |
@@ -54,7 +36,7 @@ jobs:
           python3 scripts/check_no_binaries.py --repo-root . --mode tracked
           python3 scripts/policy-check.py --repo-root .
           python3 scripts/docs-audit.py
-          python3 scripts/ecosystem-cli-doc-gate.py --json
+          python3 scripts/cli-doc-gate.py --json
           python3 scripts/dependency-policy-check.py --repo-root .
 
   # Outgoing-range credential gate: the repository-local exact-match

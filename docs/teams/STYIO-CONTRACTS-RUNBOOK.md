@@ -2,7 +2,7 @@
 
 **Purpose:** Route maintenance for Pafio's external Styio and machine-contract handoffs.
 
-**Last updated:** 2026-10-23
+**Last updated:** 2026-12-14
 
 ## Mission
 
@@ -15,24 +15,23 @@ Styio.
 1. `contracts/compile-plan/` and `contracts/compat/`
 2. `docs/external/for-styio/`
 3. `docs/governance/Pafio-CLI-Contract.md`
-4. `scripts/styio-interface-gate.py`
-5. `scripts/preflight-readiness-check.py`
+4. `tests/integration/scripts/project-workflow.py`
 
 ## Daily Workflow
 
 1. Validate discovery precedence: flag, environment, then `PATH`.
-2. Probe `styio --machine-info=json` before workflow delegation.
+2. Check that Pafio reports compiler discovery and invocation failures.
 3. Keep `generated_by.tool = "pafio"` in compile plans.
 4. Treat diagnostics, receipts, and runtime events as Styio-owned payloads.
 5. Keep the global `-h` and `--help` spellings in the published CLI contract
    aligned with Pafio's executable help surface.
+6. Check that `publish --help` requests the full publish URL. This client
+   option does not change compile-plan or compiler discovery behavior.
 7. Keep cache identity separate from invocation-owned output paths. Consumers
    follow the returned plan paths and retain prior artifacts for parent snapshots;
    production Pafio does not parse compiler receipts.
-8. Run `--task-resource` with an explicitly selected real compiler for the
-   permanent Pafio check/build/test/run, task, isolation and observation cases.
-   Snapshot/delta/runtime assertions are mandatory; scripted executors establish
-   harness behavior only. Report consumer defects to their repository owner.
+8. Exercise Pafio with an installed compiler. Check CLI status, target intent,
+   lock handling, plan paths and invocation isolation.
 
 ## Change Classes
 
@@ -43,20 +42,17 @@ Styio.
 ## Required Gates
 
 ```bash
-python3 scripts/styio-interface-gate.py --styio-bin <styio> --pafio-bin <pafio> --require-compile-plan --json
-bash tests/interop/styio-interface-gate-handshake.sh
-bash tests/interop/styio-interface-gate-compile-plan.sh
+ctest --test-dir build-codex -R 'BuildCliTests|RunCliTests|TestCliTests' --output-on-failure
+python3 tests/interop/native-contract-source-gate.py
 ```
 
 ## Cross-Team Dependencies
 
-Core / Workflow reviews workflow effects. Styio owns the consumer-side contract
-and interoperability fixture. Docs / Delivery reviews public wording.
+Core / Workflow reviews workflow effects. Docs / Delivery reviews public wording.
 
 ## Handoff / Recovery
 
-Record contract versions, required capabilities, stable failure code, and the
-owner repository that must act next.
+Record Pafio contract versions, required capabilities and stable failure codes.
 
 2026-09-04: Recorded a dormant observable-identity handoff for Styio. Existing
 `compile-plan v1` package names, target selection, and package-relative entry

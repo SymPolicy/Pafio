@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Fail-closed repository policy check.
 
-Covers the policy domains the retired centralized audit enforced that the
-other repository-local gates do not already own:
+Checks repository policy for:
 
 - CI authority: every third-party action is pinned to a reviewed full commit
   SHA; checkouts that do not need credentials set ``persist-credentials:

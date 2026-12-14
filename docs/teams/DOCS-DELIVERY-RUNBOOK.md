@@ -2,40 +2,37 @@
 
 **Purpose:** Keep Pafio product contracts, generated indexes, planning state, and delivery evidence aligned.
 
-**Last updated:** 2026-10-23
+**Last updated:** 2026-12-14
 
 ## Mission
 
 Maintain one current product model across repository entry docs, governance, ADRs,
-the Better Plan workspace, and release evidence.
+the delivery records, and release evidence.
 
 ## Owned Surface
 
 1. Repository README and policy documents.
 2. `docs/` collections and generated indexes.
 3. Documentation, lifecycle, audit, hygiene, and delivery gates.
-4. Public handoff documentation after executable owner contracts pass.
+4. Public documentation aligned with verified Pafio behavior.
 
 ## Daily Workflow
 
 1. Change the normative governance contract before its summaries.
 2. Record durable ownership changes in an ADR.
-3. When the authorized work uses Better Plan, follow the active installed skill's
+3. When authorized work uses a planning tool, follow the installed skill's
    current schema and tools. Keep observed repository facts separate from delivery
    authority, and preserve completed state and evidence as history.
 4. Do not duplicate planning lifecycle commands, role counts, or state topology in
    this runbook. Routine authorized maintenance does not require creating a Plan.
 5. Regenerate indexes after the docs tree changes.
 6. Keep the public Pafio command inventory aligned with executable help.
-7. Publish no site or release wording before the fixed-revision product matrix passes.
+7. Base release wording on checks for the exact Pafio revision.
 8. Remove superseded owner documents during a clean break; do not retain legacy
    names, compatibility notes, or permanent migration gates as active policy.
-9. Keep post-commit instructions on public executable gates and repository-
-   relative placeholders; never publish private machine paths or removed
-   sibling-repository script entrypoints.
-10. When the fixed-revision product matrix passes, close the Better Plan and gap
-   ledger together. Keep branch promotion as an explicit maintainer handoff
-   unless repository promotion is separately authorized.
+9. Use repository-relative placeholders and public Pafio entrypoints.
+10. Record the actual Pafio checks before closing a delivery. Branch promotion
+    requires explicit authorization.
 11. Name the exact platform and source revision in release wording. Treat Linux,
     macOS, and Windows artifacts as independent publications; never infer one
     platform's readiness from another platform's gate or from shared `nightly`
@@ -44,15 +41,11 @@ the Better Plan workspace, and release evidence.
     including `rsync` for extractability and exported-tree checks.
 13. Keep documented global help aliases aligned with executable CLI output and
     its short-form regression test.
-14. Route current programme requirements and acceptance through `docs/plans/`;
-    retain independent historical workspaces in `docs/plan/`. Handoffs distinguish
-    commands actually run, valid reused evidence and host check results. An
-    upstream observation failure cannot be waived by ordinary workflow passes.
-15. Run the ecosystem CLI documentation gate without `--require-workspace`
-    from `docs-gate.sh` and `submit-gate.py`: a missing sibling workspace is
-    reported as a skip rather than a failure, because the gate's fixed-revision
-    workspace contract still names downstream checkouts that are not provisioned
-    on every host. `team-docs-gate.py` also classifies workflow files such as
+14. Keep completed Pafio evidence in `docs/plan/`, separate from current work.
+    Historical summaries retain dates and Pafio results, not unrelated project
+    inventories. Distinguish commands run, reused evidence and host checks.
+15. `docs-gate.sh` and `submit-gate.py` run `scripts/cli-doc-gate.py`.
+    `team-docs-gate.py` also classifies workflow files such as
     `.github/workflows/audit.yml` under the owning team rules; that workflow
     sources its trusted range scanner from the `nightly` integration trunk for
     push events and from the pull-request base for review events.
@@ -96,9 +89,8 @@ must pass the existing structural, binary and hygiene checks.
 ## Cross-Team Dependencies
 
 1. Core / Workflow reviews terminal and local workflow behavior.
-2. Registry / Publish reviews client-versus-Platform ownership.
-3. Styio / Contracts reviews compiler and machine-contract handoffs.
-4. Platform and Vityo owners review their own adapters before public documentation.
+2. Registry / Publish reviews public client behavior.
+3. Styio / Contracts reviews Pafio's compile-plan output.
 
 ## Handoff / Recovery
 
@@ -129,7 +121,7 @@ validation and lists the receipt-named runtime-events v2 JSONL artifact in
 
 2026-09-06: Stopped empty generated indexes from stamping today's date, which
 made `docs/plan/INDEX.md` and `docs/security/INDEX.md` fail CI across timezones.
-Empty collections now inherit `README.md`'s last-updated date, and Better Plan
+Empty collections now inherit `README.md`'s last-updated date, and completed plan
 group directories are indexed through `Architecture.md` when they have no
 `README.md` or `INDEX.md`.
 

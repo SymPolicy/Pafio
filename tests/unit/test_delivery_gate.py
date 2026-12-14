@@ -6,6 +6,7 @@ import io
 import pathlib
 import shutil
 import subprocess
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -13,6 +14,25 @@ from unittest import mock
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+
+class DeliveryRangeTests(unittest.TestCase):
+    def test_invalid_refs_are_not_empty_ranges(self) -> None:
+        for mode in ("auto", "push"):
+            for options, reason in [
+                (["--base", "refs/heads/invalid..ref"], "delivery base"),
+                (["--base", "HEAD", "--range", "missing-ref..HEAD"], "delivery range"),
+            ]:
+                with self.subTest(mode=mode, options=options):
+                    result = subprocess.run(
+                        ["bash", str(ROOT / "scripts/delivery-gate.sh"), "--mode", mode,
+                         "--skip-health", *options],
+                        cwd=ROOT, text=True, capture_output=True,
+                    )
+                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    self.assertIn(reason, result.stderr)
+
+
 SCRIPT = ROOT / "scripts" / "delivery-gate.py"
 SPEC = importlib.util.spec_from_file_location("delivery_gate", SCRIPT)
 assert SPEC is not None and SPEC.loader is not None

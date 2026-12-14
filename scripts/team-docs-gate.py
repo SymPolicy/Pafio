@@ -50,7 +50,6 @@ TEAM_RULES: tuple[TeamRule, ...] = (
             "contracts/",
             "docs/external/for-styio/",
             "docs/governance/Pafio-CLI-Contract.md",
-            "scripts/styio-interface-gate.py",
             "scripts/preflight-readiness-check.py",
         ),
     ),
@@ -73,7 +72,7 @@ TEAM_RULES: tuple[TeamRule, ...] = (
             "scripts/team-docs-gate.py",
             "scripts/docs-gate.sh",
             "scripts/delivery-gate.sh",
-            "scripts/ecosystem-cli-doc-gate.py",
+            "scripts/cli-doc-gate.py",
         ),
     ),
 )

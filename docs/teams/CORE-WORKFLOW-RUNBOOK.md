@@ -2,7 +2,7 @@
 
 **Purpose:** Route maintenance for Pafio manifests, dependency transactions, metadata, and local workflows.
 
-**Last updated:** 2026-10-23
+**Last updated:** 2026-12-14
 
 ## Mission
 
@@ -15,20 +15,19 @@ installation or hosted execution.
 2. `src/PafioResolve/`, `src/PafioWorkflow/`, and `src/PafioPlan/`
 3. `src/PafioCore/`, `src/PafioTree/`, and `src/PafioVendor/`
 4. focused native and CLI tests
-5. black-box acceptance for public workflow and ecosystem-verifier behavior
+5. black-box acceptance for Pafio's public CLI behavior
 
 ## Daily Workflow
 
 1. Start from the CLI and manifest contracts.
+   Verify the runtime configuration snapshot and native/Python parity.
+   Check offline resolution against both valid and invalid project inputs.
 2. Keep one sync transaction behind `check`, `build`, `run`, and `test`.
 3. Keep metadata bounded to its seven v1 fields.
-4. Exercise the smallest relevant native filter before cross-repository tests.
-5. Keep the fixed-revision verifier acceptance isolated from live owner
-   worktrees; validate executable new/build/frozen/metadata behavior only in the
-   final full product matrix.
+4. Exercise the smallest relevant native filter during development.
+5. Use a temporary project to check new, build, frozen and metadata behavior.
 6. Exercise registry graph resolution with a minimal verified cache fixture.
-   Do not revive filesystem publish or duplicate the Platform registry service
-   to prepare repository-local tests.
+   Do not revive filesystem publish or duplicate a registry service for tests.
 7. Keep the top-level `-h` and `--help` aliases equivalent and cover both forms
    with executable CLI tests.
 8. Keep process requests and results shared across `ProcessPosix.cpp` and
@@ -39,11 +38,9 @@ installation or hosted execution.
    output while every stream continues draining. Only `ProcessRequest.timeout`
    supplies a deadline; native Windows exit codes do not claim POSIX signals.
    The `pafio check|build|run|test` compile invocation deliberately passes no
-   internal deadline so a healthy compiler runs to completion; the invoking
-   job or environment supplies any bound, while every other external call
-   still uses `kExternalProcessStepTimeout`.
-   Exercise `pafio_process_tests` on the actual target platform before updating
-   a downstream fixed product matrix. CLI headers declare their own standard
+   internal deadline so a healthy compiler runs to completion. Bound registry
+   connection setup and enforce output and object size limits.
+   Exercise `pafio_process_tests` on the actual target platform. CLI headers declare their own standard
    library dependencies; MSVC does not supply the incidental `<string>` import
    previously inherited by `WorkflowApp.hpp` on other toolchains.
 9. Keep filesystem paths native inside Pafio, and convert them to UTF-8 only

@@ -2,7 +2,7 @@
 
 **Purpose:** Provide the mandatory audit checklist for agents and reviewers; the first audit items are design-principle compliance, lifecycle test coverage, data lifecycle safety, and delivery-gate strictness.
 
-**Last updated:** 2026-04-22
+**Last updated:** 2026-12-14
 
 ## Agent Compliance Rule
 
@@ -39,7 +39,7 @@ Audit questions:
 
 1. Does the code put behavior in the layer that owns it?
 2. Are parser, analyzer, IR, codegen, runtime, CLI, IDE, registry, UI, and docs boundaries respected?
-3. Are cross-repo responsibilities expressed through contracts instead of private imports or accidental file coupling?
+3. Do external integrations use published contracts instead of private imports or accidental file coupling?
 4. Does the change avoid turning a router, UI shell, or script into a domain-logic dumping ground?
 
 Violation examples:
@@ -142,7 +142,7 @@ Lifecycle coverage means the relevant layer is exercised by the right kind of te
 
 1. Unit tests for local logic, parsing, validation, adapters, state transitions, and error classification.
 2. Integration tests for module boundaries, repository contracts, filesystem behavior, network behavior, subprocess behavior, and generated artifacts.
-3. End-to-end or workflow tests for user-visible commands, IDE/UI flows, packaging, publishing, runtime execution, and cross-repo handoff.
+3. End-to-end or workflow tests for user-visible Pafio commands, packaging, publishing and runtime execution.
 4. Regression tests for every fixed defect, including the exact failure mode that exposed the defect.
 5. Negative, malformed, timeout, permission, compatibility, recovery, and security tests whenever those risks exist.
 

@@ -67,9 +67,13 @@ LoadDescriptorText(const std::string &source) {
     const std::string scheme = source.substr(0, source.find("://"));
     const pafio::ProcessResult result = pafio::RunProcess<pafio::FetchError>({
       .program = pafio::ResolvedCurlPath(),
-      .args = {"-q", "-fsSL", "--connect-timeout", "10", "--max-time", "30", "--max-redirs", "0", "--proto", "=" + scheme, source},
+      // No fixed transfer deadline or low-speed abort: a connected descriptor
+      // read runs to completion so a slow origin cannot force a trust import
+      // to be repurchased. The connect bound, redirect ban, and scheme pin
+      // still constrain the request.
+      .args = {"-q", "-fsSL", "--connect-timeout", std::to_string(pafio::OperationConfig().connect_timeout_seconds), "--max-redirs", "0", "--proto", "=" + scheme, source},
       .search_path = false,
-      .timeout = pafio::kExternalProcessStepTimeout,
+      .timeout = std::nullopt,
       .error_context = "registry trust descriptor fetch",
     });
     if (result.exit_code != 0) {

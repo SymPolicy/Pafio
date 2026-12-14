@@ -6,7 +6,7 @@ usage() {
 Usage: scripts/docs-gate.sh [options]
 
 Run the common docs/process gate by composing team-runbook maintenance,
-docs audit, and ecosystem CLI contract consistency into one entrypoint.
+docs audit, and Pafio CLI contract consistency into one entrypoint.
 
 Options:
   --mode <worktree|staged|push>  Change source for team-docs-gate (default: worktree)
@@ -82,5 +82,5 @@ esac
 
 run_cmd "${TEAM_CMD[@]}"
 run_cmd env STYIO_SKIP_TEAM_DOC_GATE=1 python3 scripts/docs-audit.py
-run_cmd python3 scripts/ecosystem-cli-doc-gate.py
+run_cmd python3 scripts/cli-doc-gate.py
 log "all checks passed"

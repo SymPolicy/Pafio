@@ -2,7 +2,7 @@
 
 **Purpose:** Hold the normative product and project-contract rules owned by Pafio.
 
-**Last updated:** 2026-07-30
+**Last updated:** 2026-12-14
 
 ## Scope
 
@@ -12,8 +12,7 @@
 - versioned handoff to an external system Styio compiler
 - documentation maintenance rules
 
-Registry client behavior lives under `docs/registry/`. Registry services and
-hosted execution are Styio Platform concerns and are not redefined here.
+Registry client behavior lives under `docs/registry/`.
 
 ## Precedence
 

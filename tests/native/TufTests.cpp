@@ -7,12 +7,15 @@
 #include "PafioCore/Process.hpp"
 #include "PafioCore/Sha256.hpp"
 #include "PafioCore/ToolPaths.hpp"
+#include "PafioResolve/Resolver.hpp"
 #include "PafioSecurity/CanonicalJson.hpp"
+#include "PafioSecurity/RegistryTrust.hpp"
 
 #include <filesystem>
 #include <fstream>
 #include <map>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -23,8 +26,10 @@
 namespace fs = std::filesystem;
 using json = nlohmann::json;
 using pafio::testsupport::MakeTempDir;
+using pafio::testsupport::ReadBinaryFile;
 using pafio::testsupport::ReadFile;
 using pafio::testsupport::ScopedEnvVar;
+using pafio::testsupport::WriteBinaryFile;
 using pafio::testsupport::WriteFile;
 
 namespace
@@ -76,10 +81,12 @@ RunOpenSsl(const std::vector<std::string> &args, const std::string &context) {
 }
 
 void
-RunTar(const std::vector<std::string> &args, const std::string &context) {
+RunTar(const std::vector<std::string> &args, const std::string &context,
+       const fs::path &working_directory) {
   const pafio::ProcessResult result = pafio::RunProcess<pafio::FetchError>({
     .program = pafio::ResolvedTarPath(),
-    .args = args,
+    .args = pafio::TarLocalFileArgs(args),
+    .working_directory = working_directory,
     .search_path = false,
     .timeout = std::chrono::seconds{30},
     .error_context = context,
@@ -107,7 +114,7 @@ std::string
 Ed25519Sign(const fs::path &key_path, const fs::path &work_dir, std::string_view message) {
   const fs::path message_path = work_dir / "fixture.message";
   const fs::path signature_path = work_dir / "fixture.sig";
-  WriteFile(message_path, std::string(message));
+  WriteBinaryFile(message_path, std::string(message));
   RunOpenSsl(
     {"pkeyutl",
      "-sign",
@@ -119,7 +126,7 @@ Ed25519Sign(const fs::path &key_path, const fs::path &work_dir, std::string_view
      "-out",
      pafio::ProcessPathString(signature_path)},
     "ed25519 test sign");
-  return Base64Encode(ReadFile(signature_path));
+  return Base64Encode(ReadBinaryFile(signature_path));
 }
 
 json
@@ -164,20 +171,24 @@ struct TufFixture
 // source_artifact_sha256, and source_artifact_path the way the registry
 // publisher does.
 TufFixture
-BuildFixtureObjects(const fs::path &work_dir) {
+BuildFixtureObjects(const fs::path &work_dir, const std::string &name = "util") {
   const TestKeyPair key = GenerateTestKeyPair(work_dir);
   TufFixture fixture;
   std::map<std::string, std::string> &objects = fixture.objects;
+  const std::string package = "acme/" + name;
 
   const fs::path package_dir = work_dir / "package-source";
   WriteFile(
     package_dir / "pafio.toml",
-    "[pafio]\nmanifest-version = 1\n\n[package]\nname = \"acme/util\"\nversion = \"1.0.0\"\nedition = \"2026\"\n\n[lib]\npath = \"src/lib.styio\"\n");
+    "[pafio]\nmanifest-version = 1\n\n[package]\nname = \"" + package +
+    "\"\nversion = \"1.0.0\"\nedition = \"2026\"\n\n[build]\nimplicit-std = true\n\n"
+    "[lib]\npath = \"src/lib.styio\"\n");
   WriteFile(package_dir / "src/lib.styio", "// tuf fixture library\n");
-  fixture.artifact_path = work_dir / "acme-util-1.0.0.pafio.src.tar";
+  fixture.artifact_path = work_dir / ("acme-" + name + "-1.0.0.pafio.src.tar");
   RunTar(
-    {"-cf", pafio::ProcessPathString(fixture.artifact_path), "-C", pafio::ProcessPathString(package_dir), "pafio.toml", "src"},
-    "tar fixture archive");
+    {"-cf", pafio::ProcessPathString(fixture.artifact_path), "pafio.toml", "src"},
+    "tar fixture archive",
+    package_dir);
   fixture.artifact_sha256 = pafio::Sha256File(fixture.artifact_path);
   fixture.artifact_relative_path = "artifacts/source/" + fixture.artifact_sha256 + ".pafio.src.tar";
 
@@ -210,10 +221,10 @@ BuildFixtureObjects(const fs::path &work_dir) {
   };
   objects["trust/root.json"] = SignedEnvelope(root_signed, key, work_dir).dump(2) + '\n';
 
-  fixture.index_relative_path = "index/acme.util.jsonl";
+  fixture.index_relative_path = "index/acme." + name + ".jsonl";
   fixture.index_record = {
     {"schema_version", 1},
-    {"package", "acme/util"},
+    {"package", package},
     {"version", "1.0.0"},
     {"release_revision", 1},
     {"published_at", "2026-01-01T00:00:00Z"},
@@ -252,7 +263,7 @@ BuildFixtureObjects(const fs::path &work_dir) {
     {"version", 1},
     {"expires", kFarFutureExpiry},
     {"namespace", "acme"},
-    {"packages", {{"acme/util", package_entry}}},
+    {"packages", {{package, package_entry}}},
   };
   objects["trust/targets/acme.json"] = SignedEnvelope(targets_signed, key, work_dir).dump(2) + '\n';
 
@@ -318,8 +329,9 @@ BuildFixtureArtifact(const fs::path &work_dir, const std::string &label, std::st
     "[pafio]\nmanifest-version = 1\n\n[package]\nname = \"acme/util\"\nversion = \"1.0.0\"\nedition = \"2026\"\n\n[lib]\npath = \"src/lib.styio\"\n");
   const fs::path artifact_path = work_dir / (label + ".tar");
   RunTar(
-    {"-cf", pafio::ProcessPathString(artifact_path), "-C", pafio::ProcessPathString(package_dir), "pafio.toml"},
-    "tar fixture archive");
+    {"-cf", pafio::ProcessPathString(artifact_path), "pafio.toml"},
+    "tar fixture archive",
+    package_dir);
   sha256_out = pafio::Sha256File(artifact_path);
   return artifact_path;
 }
@@ -467,6 +479,109 @@ TEST(TufVerifierTests, MaterializeResolvesPackageThroughSignedReleaseBinding)
   EXPECT_EQ(resolved.sha256, fixture.artifact_sha256);
   EXPECT_TRUE(fs::exists(resolved.snapshot_root / "pafio.toml"));
 }
+
+#if !defined(_WIN32)
+TEST(TufVerifierTests, RegistryMetadataIsSharedWithinButRefetchedBetweenResolutions)
+{
+  const fs::path work_dir = MakeTempDir("tuf-resolution-cache");
+  const fs::path home = work_dir / "home";
+  const fs::path registry = work_dir / "registry";
+  const fs::path signing = work_dir / "signing";
+  const fs::path manifest = work_dir / "pafio.toml";
+  const ScopedEnvVar pafio_home("PAFIO_HOME", home.string());
+  const ScopedEnvVar config("PAFIO_CONFIG", (work_dir / "absent.toml").string());
+  const std::string url = "https://registry.example.test";
+  auto fixture = BuildFixtureObjects(signing);
+  const auto other = BuildFixtureObjects(work_dir / "other", "other");
+  const TestKeyPair key{signing / "fixture.key", ReadFile(signing / "fixture.pub")};
+  auto &objects = fixture.objects;
+  const std::string targets_path = "trust/targets/acme.json";
+  json targets = json::parse(objects.at(targets_path)).at("signed");
+  targets["packages"]["acme/other"] =
+    json::parse(other.objects.at(targets_path)).at("signed").at("packages").at("acme/other");
+  objects[targets_path] = SignedEnvelope(targets, key, signing).dump(2) + '\n';
+  objects[other.index_relative_path] = other.objects.at(other.index_relative_path);
+  json snapshot = json::parse(objects.at("trust/snapshot.json")).at("signed");
+  snapshot["meta"][targets_path] = MetaFor(objects.at(targets_path), false);
+  snapshot["meta"][other.index_relative_path] = MetaFor(objects.at(other.index_relative_path), false);
+  json timestamp = json::parse(objects.at("trust/timestamp.json")).at("signed");
+  const auto write_trust_update = [&](const int version) {
+    snapshot["version"] = version;
+    timestamp["version"] = version;
+    objects["trust/snapshot.json"] = SignedEnvelope(snapshot, key, signing).dump(2) + '\n';
+    timestamp["meta"]["trust/snapshot.json"] = MetaFor(objects.at("trust/snapshot.json"), true);
+    objects["trust/timestamp.json"] = SignedEnvelope(timestamp, key, signing).dump(2) + '\n';
+    WriteBinaryFile(registry / "trust/snapshot.json", objects.at("trust/snapshot.json"));
+    WriteBinaryFile(registry / "trust/timestamp.json", objects.at("trust/timestamp.json"));
+  };
+  write_trust_update(1);
+  WriteFixtureRegistry(fixture, registry);
+  fs::copy_file(other.artifact_path, registry / other.artifact_relative_path);
+
+  const fs::path trust_pin = work_dir / "descriptor.json";
+  WriteFile(trust_pin, json{
+    {"registry_root", url}, {"registry_name", "test"},
+    {"root_sha256", pafio::Sha256Text(objects.at("trust/root.json"))},
+    {"issued_at", "2020-01-01T00:00:00Z"}, {"expires", kFarFutureExpiry},
+  }.dump());
+  (void)pafio::ImportRegistryTrustDescriptor(home, trust_pin.string(), {.allow_dev_unsigned = true});
+  WriteFile(manifest,
+    "[pafio]\nmanifest-version = 1\n[package]\nname = \"acme/app\"\n"
+    "version = \"1.0.0\"\nedition = \"2026\"\n[build]\nimplicit-std = true\n[lib]\npath = \"src/lib.styio\"\n"
+    "[dependencies]\nutil = {package = \"acme/util\", version = \"1.0.0\", registry = \"" + url +
+    "\"}\nother = {package = \"acme/other\", version = \"1.0.0\", registry = \"" + url + "\"}\n");
+  WriteFile(work_dir / "src/lib.styio", "// test package\n");
+
+  const fs::path log = work_dir / "requests";
+  const fs::path curl = work_dir / "fixture-curl";
+  WriteFile(curl, R"(#!/bin/sh
+set -eu
+while [ "$#" -gt 1 ]; do
+  case "$1" in
+    -D) headers=$2; shift ;;
+    -o) output=$2; shift ;;
+  esac
+  shift
+done
+case "$1" in
+  https://registry.example.test/*) object=${1#https://registry.example.test/} ;;
+  *) exit 1 ;;
+esac
+printf '%s\n' "$object" >> "$PAFIO_TEST_REQUESTS"
+printf 'Content-Type: application/octet-stream\r\n\r\n' > "$headers"
+cp "$PAFIO_TEST_REGISTRY/$object" "$output"
+)");
+  fs::permissions(curl, fs::perms::owner_exec, fs::perm_options::add);
+  const ScopedEnvVar curl_path("PAFIO_CURL", curl.string());
+  const ScopedEnvVar requests("PAFIO_TEST_REQUESTS", log.string());
+  const ScopedEnvVar fixture_path("PAFIO_TEST_REGISTRY", registry.string());
+
+  for (int version : {1, 2}) {
+    if (version == 2) {
+      write_trust_update(version);
+    }
+    const auto resolved = pafio::ResolveSingleVersionGraph(manifest);
+    EXPECT_EQ(resolved.packages.size(), 3U);
+    const auto pin = pafio::ResolveRegistryTrustPin(home, url);
+    ASSERT_TRUE(pin.has_value());
+    EXPECT_EQ(pin->timestamp_floor, version);
+    EXPECT_EQ(pin->snapshot_floor, version);
+
+    std::istringstream requested(ReadFile(log));
+    std::map<std::string, int> counts;
+    for (std::string path; std::getline(requested, path);) {
+      ++counts[path];
+    }
+    for (const char *path : {"config.json", "trust/root.json", "trust/timestamp.json",
+                             "trust/snapshot.json", "trust/targets/acme.json", "log/checkpoint.json",
+                             "index/acme.util.jsonl", "index/acme.other.jsonl"}) {
+      EXPECT_EQ(counts[path], version) << path;
+    }
+    EXPECT_EQ(counts[fixture.artifact_relative_path], 1);
+    EXPECT_EQ(counts[other.artifact_relative_path], 1);
+  }
+}
+#endif
 
 TEST(TufVerifierTests, MaterializeRebuildsCheckoutFromVerifiedBlobWithoutRefetch)
 {

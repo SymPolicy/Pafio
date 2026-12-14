@@ -1,8 +1,8 @@
 # External Docs
 
-**Purpose:** Define the scope and naming rules for external handoff docs that `pafio` shares with sibling Styio repositories.
+**Purpose:** Describe public interfaces used by Pafio's compiler adapter.
 
-**Last updated:** 2026-04-23
+**Last updated:** 2026-12-14
 
 ## Scope
 
@@ -11,7 +11,7 @@
 
 ## Naming Rules
 
-1. Use `for-<repo>/` for sibling-repository handoff collections.
+1. Use `for-<tool>/` for integration reference material.
 2. Regenerate [INDEX.md](./INDEX.md) after changes.
 
 ## Inventory

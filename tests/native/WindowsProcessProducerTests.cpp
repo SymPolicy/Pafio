@@ -6,6 +6,8 @@
 
 #include "BuildTestSupport.hpp"
 #include "PafioCompat/Compat.hpp"
+#include "PafioCore/Process.hpp"
+#include "PafioCore/RuntimeConfig.hpp"
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
@@ -14,6 +16,21 @@
 
 namespace
 {
+
+TEST(WindowsProcessProducerTests, DiscoversConfigWithOnlyUserProfile)
+{
+  using namespace pafio::testsupport;
+  const auto profile = MakeTempDir("user-profile-config");
+  const ScopedEnvVar config("PAFIO_CONFIG", "");
+  const ScopedEnvVar pafio_home("PAFIO_HOME", "");
+  const ScopedEnvVar home("HOME", "");
+  const ScopedEnvVar user_profile("USERPROFILE", profile.string());
+  const ScopedEnvVar home_drive("HOMEDRIVE", "");
+  const ScopedEnvVar home_path("HOMEPATH", "");
+  WriteFile(profile / ".pafio" / "config.toml", "[process]\nmax_stdout_bytes = 123");
+  const pafio::RuntimeConfigOperation operation;
+  EXPECT_EQ(pafio::ProcessRequest{}.max_stdout_bytes, 123);
+}
 
 std::filesystem::path CurrentExecutablePath()
 {
