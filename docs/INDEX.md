@@ -16,7 +16,7 @@
 | `external/` | [External Docs Index](./external/INDEX.md) | Describe public interfaces used by Pafio's compiler adapter. |
 | `governance/` | [Governance Index](./governance/INDEX.md) | Hold the normative product and project-contract rules owned by Pafio. |
 | `operations/` | [Operations Index](./operations/INDEX.md) | Hold repository-local, client-side build, artifact, and delivery procedures. |
-| `plan/` | [Plan Index](./plan/INDEX.md) | Record completed Pafio delivery groups in the current Better Plan workspace model. |
+| `plan/` | [Plan Index](./plan/INDEX.md) | Index completed Pafio plans, acceptance results and historical evidence. |
 | `registry/` | [Registry Index](./registry/INDEX.md) | Define the registry trust, read, cache, pack, and publish-client behavior owned by Pafio. |
 | `rollups/` | [Rollups Index](./rollups/INDEX.md) | Hold compressed active summaries for pafio; these files provide the default reading order for current state and active gaps without forcing readers through raw planning and history first. |
 | `security/` | [Security Index](./security/INDEX.md) | Define Pafio's local supply-chain and subprocess security boundary. |

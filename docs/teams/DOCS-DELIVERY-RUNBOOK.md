@@ -7,7 +7,7 @@
 ## Mission
 
 Maintain one current product model across repository entry docs, governance, ADRs,
-the Better Plan workspace, and release evidence.
+the delivery records, and release evidence.
 
 ## Owned Surface
 
@@ -20,7 +20,7 @@ the Better Plan workspace, and release evidence.
 
 1. Change the normative governance contract before its summaries.
 2. Record durable ownership changes in an ADR.
-3. When the authorized work uses Better Plan, follow the active installed skill's
+3. When authorized work uses a planning tool, follow the installed skill's
    current schema and tools. Keep observed repository facts separate from delivery
    authority, and preserve completed state and evidence as history.
 4. Do not duplicate planning lifecycle commands, role counts, or state topology in
@@ -41,9 +41,9 @@ the Better Plan workspace, and release evidence.
     including `rsync` for extractability and exported-tree checks.
 13. Keep documented global help aliases aligned with executable CLI output and
     its short-form regression test.
-14. Route current programme requirements and acceptance through `docs/plans/`;
-    retain independent historical workspaces in `docs/plan/`. Handoffs distinguish
-    commands actually run, valid reused evidence and host check results.
+14. Keep completed Pafio evidence in `docs/plan/`, separate from current work.
+    Historical summaries retain dates and Pafio results, not unrelated project
+    inventories. Distinguish commands run, reused evidence and host checks.
 15. `docs-gate.sh` and `submit-gate.py` run `scripts/cli-doc-gate.py`.
     `team-docs-gate.py` also classifies workflow files such as
     `.github/workflows/audit.yml` under the owning team rules; that workflow
@@ -121,7 +121,7 @@ validation and lists the receipt-named runtime-events v2 JSONL artifact in
 
 2026-09-06: Stopped empty generated indexes from stamping today's date, which
 made `docs/plan/INDEX.md` and `docs/security/INDEX.md` fail CI across timezones.
-Empty collections now inherit `README.md`'s last-updated date, and Better Plan
+Empty collections now inherit `README.md`'s last-updated date, and completed plan
 group directories are indexed through `Architecture.md` when they have no
 `README.md` or `INDEX.md`.
 

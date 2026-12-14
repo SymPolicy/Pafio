@@ -25,8 +25,7 @@
 
 ### 当前膨胀面
 
-`src/PafioCLI/CLI.cpp` 当前路由了 new/init/doctor/project-graph/cloud/install/use/set/check、
-add/remove/sync/fetch/build/run/test/lock/tree/vendor/pack/publish/registry/tool 等二十余个入口。
+当时的 `PafioCLI` 承担了二十余个入口，超出了依赖解析与同步所需的范围。
 
 源码的主要体积也集中在超出薄核心的领域：
 
@@ -34,13 +33,10 @@ add/remove/sync/fetch/build/run/test/lock/tree/vendor/pack/publish/registry/tool
 |---|---|
 | 编译工作流与 compile-plan | `src/PafioApp/WorkflowApp.cpp`, `src/PafioPlan/CompilePlan.cpp` |
 | 编译器安装与 toolchain | `src/PafioApp/ToolApp.cpp`, `src/PafioTool/`, `src/PafioToolchain/` |
-| 云策略与任务 | `src/PafioApp/CloudApp.cpp`, `src/PafioCloud/`, `src/pafio_cloud_stress/` |
-| IDE/Vityo 聚合载荷 | `src/PafioResolve/ProjectGraphContract.cpp` |
-| registry 服务端/控制面 | `src/pafio_registry_v2/`, `scripts/registry-v2-control-plane-server.py`, hosted/control-plane contracts |
+| 其他非核心职责 | 项目信息聚合与附加工作流 |
 
-`ProjectGraphContract.cpp` 直接依赖 cloud、tool、toolchain 和 lock 状态，说明所谓“project graph”
-已不再是包图，而是跨产品聚合对象。继续完成原路线中的 workflow receipts、Vityo payloads 和
-platform policy 会加深这一耦合。
+当时的项目图把依赖锁与其他工作流状态混在一起。继续扩展聚合对象会加深耦合，
+因此薄核心只保留解析、验证、缓存与同步所需的信息。
 
 ### 当前求解与缓存事实
 
@@ -118,7 +114,6 @@ digest identity、一次存储和链接/直接引用思想，不复制 Node 的 
 2. 安全校验、原子写和并发互斥属于可信包图，不是平台功能。
 3. build/run/test 与 toolchain 管理即使用户体验相关，也不属于包解析/物化内核。
 4. `resolution-v1` 是 Pafio 与 Styio 唯一需要共同冻结的窄接口。
-5. 先闭环消费者，再做 pack/publish；没有稳定消费者时，扩展 registry 控制面只会制造第二条
-   产品主线。
+5. 先闭环消费者，再做 pack 与 publish 客户端。包解析不承担发布服务的实现。
 6. 现有 Git 来源不再扩展；共享依赖走不可变 registry，本地开发走 path，能显著缩小缓存身份与
    跨平台进程面。

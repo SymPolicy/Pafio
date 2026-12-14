@@ -58,5 +58,4 @@ migrated or aliased.
 
 The implementation is native C++20/CMake. Start with
 [docs/BUILD-AND-DEV-ENV.md](docs/BUILD-AND-DEV-ENV.md) and the
-[CLI contract](docs/governance/Pafio-CLI-Contract.md); the active Better Plan
-workspace is internal coordination state outside the published tree.
+[CLI contract](docs/governance/Pafio-CLI-Contract.md).

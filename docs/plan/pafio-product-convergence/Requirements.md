@@ -5,7 +5,7 @@
 **Last updated:** 2026-07-30
 
 - **REQ-CONV-001:** One active product model describes the trusted dependency
-  kernel as internal and assigns compiler, platform, and editor work to their owners.
+  kernel as internal and distinguishes it from external integrations.
 - **REQ-CONV-002:** The CLI keeps `new/init/doctor/metadata/add/remove/sync/tree/
   check/build/run/test/vendor/pack/publish/registry trust/machine-info` only.
 - **REQ-CONV-003:** Compiler workflows perform one shared sync transaction; locked,
@@ -19,8 +19,7 @@
   and `[build].implicit-std`, with no toolchain channel or pin.
 - **REQ-CONV-008:** All public and internal identity changes to Pafio with no alias,
   shim, fixture, protocol fallback, or legacy-data migration.
-- **REQ-CONV-009:** Styio, Platform, Vityo, the site, and audit policy consume or
-  advertise the owner-specific Pafio contracts.
+- **REQ-CONV-009:** Consumers use or advertise the published Pafio contracts.
 - **REQ-CONV-010:** Focused closure tests precede one full suite per repository and
   one fixed-revision product matrix.
 

@@ -38,7 +38,7 @@ INDEX_META = {
     "docs/assets/workflow": ("Workflow Assets Index", "Provide the generated inventory for `docs/assets/workflow/`; gate and workflow guidance live in [README.md](./README.md)."),
     "docs/governance": ("Governance Index", "Provide the generated inventory for `docs/governance/`; normative rules and contracts live in [README.md](./README.md)."),
     "docs/operations": ("Operations Index", "Provide the generated inventory for `docs/operations/`; gates and operational runbooks live in [README.md](./README.md)."),
-    "docs/plan": ("Plan Index", "Provide the generated inventory for `docs/plan/`; completed Better Plan evidence lives in [README.md](./README.md)."),
+    "docs/plan": ("Plan Index", "Provide the generated inventory for `docs/plan/`; completed Pafio delivery evidence lives in [README.md](./README.md)."),
     "docs/registry": ("Registry Index", "Provide the generated inventory for `docs/registry/`; package registry contracts live in [README.md](./README.md)."),
     "docs/security": ("Security Index", "Provide the generated inventory for `docs/security/`; public/private security boundary docs live in [README.md](./README.md)."),
     "docs/specs": ("Specs Index", "Provide the generated inventory for `docs/specs/`; cross-cutting agent and audit rules live in [README.md](./README.md)."),

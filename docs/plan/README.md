@@ -1,14 +1,14 @@
-# Better Plan Workspace
+# Completed Pafio Delivery Records
 
-**Purpose:** Record completed Pafio delivery groups in the current Better Plan workspace model.
+**Purpose:** Index completed Pafio plans, acceptance results and historical evidence.
 
 **Last updated:** 2026-10-11
 
 - `Capabilities.json` records the observed Pafio capability foundation independently from delivery history.
-- `Manifest.json` preserves completed historical workspace state. Current milestone sequencing is owned by [the delivery programme](../plans/README.md).
-- `pafio-product-convergence/` records the completed product and ecosystem cutover.
+- `Manifest.json` lists the completed deliveries and their supporting files.
+- `pafio-product-convergence/` records the completed Pafio product cutover.
 - `pafio-thin-core/` records the completed trusted dependency kernel used
   internally by Pafio workflows.
 
-Durable behavior belongs in governance and ADRs; this directory owns only
-sequencing, acceptance, and evidence.
+These entries describe completed work. Current behavior belongs in Pafio's
+governance documents and architecture decisions.

@@ -12,5 +12,5 @@ Current operational entry:
 - [Pafio Artifact Lifecycle Runbook](./Pafio-Artifact-Lifecycle-Runbook.md)
 - [Pafio Platform-Independent Release Policy](../governance/Pafio-Version-Decoupling-Constraints.md#platform-independent-releases)
 
-Product acceptance commands live with the active Better Plan so obsolete
+Product acceptance commands live with the active delivery plan so obsolete
 matrices do not outlive their implementation checkpoint.
